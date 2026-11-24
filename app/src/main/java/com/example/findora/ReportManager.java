@@ -34,7 +34,7 @@ public class ReportManager {
     }
 
     // =====================================
-    // SUBMIT LOST / FOUND REPORT
+    // OLD METHOD COMPATIBILITY
     // =====================================
 
     public void submitReport(
@@ -48,13 +48,40 @@ public class ReportManager {
             ReportCallback callback
     ) {
 
+        submitReport(
+                reportType,
+                itemName,
+                category,
+                description,
+                location,
+                incidentDate,
+                reporterName,
+                3,
+                callback
+        );
+    }
+
+    // =====================================
+    // SUBMIT REPORT WITH ITEM CONDITION
+    // =====================================
+
+    public void submitReport(
+            String reportType,
+            String itemName,
+            String category,
+            String description,
+            String location,
+            String incidentDate,
+            String reporterName,
+            int itemCondition,
+            ReportCallback callback
+    ) {
+
         if (callback == null) {
             return;
         }
 
-        // =====================================
         // CHECK AUTHENTICATION
-        // =====================================
 
         FirebaseUser user = firebaseAuth.getCurrentUser();
 
@@ -67,9 +94,7 @@ public class ReportManager {
             return;
         }
 
-        // =====================================
         // VALIDATE REPORT TYPE
-        // =====================================
 
         if (reportType == null) {
 
@@ -92,9 +117,7 @@ public class ReportManager {
             return;
         }
 
-        // =====================================
         // VALIDATE REQUIRED FIELDS
-        // =====================================
 
         if (isEmpty(itemName)
                 || isEmpty(category)
@@ -109,9 +132,18 @@ public class ReportManager {
             return;
         }
 
-        // =====================================
+        // VALIDATE ITEM CONDITION
+
+        if (itemCondition < 1 || itemCondition > 5) {
+
+            callback.onFailure(
+                    "Item condition must be between 1 and 5."
+            );
+
+            return;
+        }
+
         // REPORTER INFORMATION
-        // =====================================
 
         String uid = user.getUid();
 
@@ -124,13 +156,11 @@ public class ReportManager {
                 ? ""
                 : user.getEmail();
 
-        // =====================================
         // PREPARE FIRESTORE DOCUMENT
-        // =====================================
 
         Map<String, Object> report = new HashMap<>();
 
-        // Report information
+        // REPORT INFORMATION
 
         report.put("reportType", type);
 
@@ -149,9 +179,16 @@ public class ReportManager {
 
         report.put("incidentDate", incidentDate.trim());
 
-        // =====================================
+        // ITEM CONDITION INFORMATION
+
+        report.put("itemCondition", itemCondition);
+
+        report.put(
+                "itemConditionLabel",
+                getConditionLabel(itemCondition)
+        );
+
         // REPORTER IDENTIFICATION
-        // =====================================
 
         report.put("createdBy", uid);
 
@@ -161,17 +198,11 @@ public class ReportManager {
 
         report.put("reporterEmail", reporterEmail);
 
-        // =====================================
         // INITIAL REPORT STATUS
-        // =====================================
-
-        // Must match Firestore Security Rules.
 
         report.put("status", "PENDING_REVIEW");
 
-        // =====================================
         // TIMESTAMPS
-        // =====================================
 
         report.put(
                 "createdAt",
@@ -183,18 +214,16 @@ public class ReportManager {
                 FieldValue.serverTimestamp()
         );
 
-        // =====================================
         // SAVE TO FIRESTORE
-        // =====================================
 
         firestore.collection("reports")
                 .add(report)
 
                 .addOnSuccessListener(documentReference -> {
 
-                    String documentId = documentReference.getId();
-
-                    callback.onSuccess(documentId);
+                    callback.onSuccess(
+                            documentReference.getId()
+                    );
                 })
 
                 .addOnFailureListener(exception -> {
@@ -205,11 +234,40 @@ public class ReportManager {
                     if (errorMessage == null
                             || errorMessage.trim().isEmpty()) {
 
-                        errorMessage = "Failed to submit report.";
+                        errorMessage =
+                                "Failed to submit report.";
                     }
 
                     callback.onFailure(errorMessage);
                 });
+    }
+
+    // =====================================
+    // ITEM CONDITION LABEL
+    // =====================================
+
+    private String getConditionLabel(int condition) {
+
+        switch (condition) {
+
+            case 1:
+                return "Poor";
+
+            case 2:
+                return "Fair";
+
+            case 3:
+                return "Good";
+
+            case 4:
+                return "Very Good";
+
+            case 5:
+                return "Excellent";
+
+            default:
+                return "Good";
+        }
     }
 
     // =====================================

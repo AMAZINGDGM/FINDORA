@@ -2,8 +2,12 @@
 package com.example.findora;
 
 import android.os.Bundle;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
+import android.widget.SeekBar;
+import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -20,10 +24,16 @@ public class ReportActivity extends AppCompatActivity {
     public static final String EXTRA_REPORT_TYPE = "reportType";
 
     private EditText itemNameInput;
-    private EditText categoryInput;
     private EditText descriptionInput;
     private EditText locationInput;
     private EditText incidentDateInput;
+
+    private Spinner categorySpinner;
+
+    private SeekBar itemConditionSeekBar;
+    private TextView itemConditionValue;
+
+    private CheckBox confirmDetailsCheckBox;
 
     private Button submitReportButton;
     private Button cancelReportButton;
@@ -31,7 +41,6 @@ public class ReportActivity extends AppCompatActivity {
     private TextView reportTitle;
 
     private ReportManager reportManager;
-
     private FirebaseFirestore firestore;
 
     private String reportType;
@@ -56,6 +65,7 @@ public class ReportActivity extends AppCompatActivity {
 
         if (!reportType.equals("LOST")
                 && !reportType.equals("FOUND")) {
+
             Toast.makeText(
                     this,
                     "Invalid report type.",
@@ -80,13 +90,57 @@ public class ReportActivity extends AppCompatActivity {
         reportTitle = findViewById(R.id.reportTitle);
 
         itemNameInput = findViewById(R.id.itemNameInput);
-        categoryInput = findViewById(R.id.categoryInput);
         descriptionInput = findViewById(R.id.descriptionInput);
         locationInput = findViewById(R.id.locationInput);
         incidentDateInput = findViewById(R.id.incidentDateInput);
 
-        submitReportButton = findViewById(R.id.submitReportButton);
-        cancelReportButton = findViewById(R.id.cancelReportButton);
+        categorySpinner = findViewById(R.id.categorySpinner);
+
+        itemConditionSeekBar =
+                findViewById(R.id.itemConditionSeekBar);
+
+        itemConditionValue =
+                findViewById(R.id.itemConditionValue);
+
+        confirmDetailsCheckBox =
+                findViewById(R.id.confirmDetailsCheckBox);
+
+        submitReportButton =
+                findViewById(R.id.submitReportButton);
+
+        cancelReportButton =
+                findViewById(R.id.cancelReportButton);
+
+        setupCategorySpinner();
+    }
+
+    // =====================================
+    // CATEGORY SPINNER
+    // =====================================
+
+    private void setupCategorySpinner() {
+
+        String[] categories = {
+                "Select category",
+                "Electronics",
+                "Accessories",
+                "Documents",
+                "Clothing",
+                "Personal Items",
+                "Others"
+        };
+
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(
+                this,
+                android.R.layout.simple_spinner_item,
+                categories
+        );
+
+        adapter.setDropDownViewResource(
+                android.R.layout.simple_spinner_dropdown_item
+        );
+
+        categorySpinner.setAdapter(adapter);
     }
 
     // =====================================
@@ -96,14 +150,17 @@ public class ReportActivity extends AppCompatActivity {
     private void setupScreen() {
 
         if (reportType.equals("LOST")) {
+
             reportTitle.setText("Report Lost Item");
+
         } else {
+
             reportTitle.setText("Report Found Item");
         }
     }
 
     // =====================================
-    // BUTTON LISTENERS
+    // CLICK LISTENERS
     // =====================================
 
     private void setupClickListeners() {
@@ -115,6 +172,72 @@ public class ReportActivity extends AppCompatActivity {
         cancelReportButton.setOnClickListener(
                 v -> finish()
         );
+
+        itemConditionSeekBar.setOnSeekBarChangeListener(
+                new SeekBar.OnSeekBarChangeListener() {
+
+                    @Override
+                    public void onProgressChanged(
+                            SeekBar seekBar,
+                            int progress,
+                            boolean fromUser
+                    ) {
+
+                        updateConditionText(progress);
+                    }
+
+                    @Override
+                    public void onStartTrackingTouch(SeekBar seekBar) {
+                    }
+
+                    @Override
+                    public void onStopTrackingTouch(SeekBar seekBar) {
+                    }
+                }
+        );
+
+        updateConditionText(
+                itemConditionSeekBar.getProgress()
+        );
+    }
+
+    // =====================================
+    // ITEM CONDITION
+    // =====================================
+
+    private void updateConditionText(int progress) {
+
+        int condition = progress + 1;
+
+        String label = getConditionLabel(condition);
+
+        itemConditionValue.setText(
+                label + " (" + condition + "/5)"
+        );
+    }
+
+    private String getConditionLabel(int condition) {
+
+        switch (condition) {
+
+            case 1:
+                return "Poor";
+
+            case 2:
+                return "Fair";
+
+            case 3:
+                return "Good";
+
+            case 4:
+                return "Very Good";
+
+            case 5:
+                return "Excellent";
+
+            default:
+                return "Good";
+        }
     }
 
     // =====================================
@@ -126,9 +249,6 @@ public class ReportActivity extends AppCompatActivity {
         String itemName = itemNameInput.getText()
                 .toString().trim();
 
-        String category = categoryInput.getText()
-                .toString().trim();
-
         String description = descriptionInput.getText()
                 .toString().trim();
 
@@ -138,54 +258,100 @@ public class ReportActivity extends AppCompatActivity {
         String incidentDate = incidentDateInput.getText()
                 .toString().trim();
 
-        // Validate item name
+        // VALIDATE ITEM NAME
+
         if (itemName.isEmpty()) {
 
-            itemNameInput.setError("Item name is required");
+            itemNameInput.setError(
+                    "Item name is required"
+            );
+
             itemNameInput.requestFocus();
             return;
         }
 
-        // Validate category
-        if (category.isEmpty()) {
+        // VALIDATE CATEGORY
 
-            categoryInput.setError("Category is required");
-            categoryInput.requestFocus();
+        if (categorySpinner.getSelectedItemPosition() == 0) {
+
+            Toast.makeText(
+                    this,
+                    "Please select an item category.",
+                    Toast.LENGTH_SHORT
+            ).show();
+
             return;
         }
 
-        // Validate description
+        String category = categorySpinner.getSelectedItem()
+                .toString();
+
+        // VALIDATE DESCRIPTION
+
         if (description.isEmpty()) {
 
-            descriptionInput.setError("Description is required");
+            descriptionInput.setError(
+                    "Description is required"
+            );
+
             descriptionInput.requestFocus();
             return;
         }
 
-        // Validate location
+        // VALIDATE LOCATION
+
         if (location.isEmpty()) {
 
-            locationInput.setError("Location is required");
+            locationInput.setError(
+                    "Location is required"
+            );
+
             locationInput.requestFocus();
             return;
         }
 
-        // Validate date
+        // VALIDATE DATE
+
         if (incidentDate.isEmpty()) {
 
-            incidentDateInput.setError("Date is required");
+            incidentDateInput.setError(
+                    "Date is required"
+            );
+
             incidentDateInput.requestFocus();
             return;
         }
 
         if (!incidentDate.matches("\\d{4}-\\d{2}-\\d{2}")) {
 
-            incidentDateInput.setError("Use YYYY-MM-DD format");
+            incidentDateInput.setError(
+                    "Use YYYY-MM-DD format"
+            );
+
             incidentDateInput.requestFocus();
             return;
         }
 
-        // Check authenticated user
+        // VALIDATE CHECKBOX
+
+        if (!confirmDetailsCheckBox.isChecked()) {
+
+            Toast.makeText(
+                    this,
+                    "Please confirm the report information.",
+                    Toast.LENGTH_SHORT
+            ).show();
+
+            return;
+        }
+
+        // GET ITEM CONDITION
+
+        int itemCondition =
+                itemConditionSeekBar.getProgress() + 1;
+
+        // CHECK AUTHENTICATION
+
         FirebaseUser user = FirebaseAuth.getInstance()
                 .getCurrentUser();
 
@@ -200,25 +366,31 @@ public class ReportActivity extends AppCompatActivity {
             return;
         }
 
-        // Prevent multiple submissions
+        // PREVENT MULTIPLE SUBMISSIONS
+
         setSubmitting(true);
 
-        // Retrieve reporter profile before submitting
+        // GET REPORTER PROFILE
+
         firestore.collection("users")
                 .document(user.getUid())
                 .get()
+
                 .addOnSuccessListener(document -> {
 
                     String reporterName = null;
 
                     if (document.exists()) {
-                        reporterName = document.getString("fullName");
+
+                        reporterName =
+                                document.getString("fullName");
                     }
 
                     if (reporterName == null
                             || reporterName.trim().isEmpty()) {
 
-                        reporterName = getFallbackReporterName(user);
+                        reporterName =
+                                getFallbackReporterName(user);
                     }
 
                     saveReport(
@@ -227,13 +399,15 @@ public class ReportActivity extends AppCompatActivity {
                             description,
                             location,
                             incidentDate,
-                            reporterName
+                            reporterName,
+                            itemCondition
                     );
                 })
+
                 .addOnFailureListener(exception -> {
 
-                    // Continue using authenticated user information
-                    String reporterName = getFallbackReporterName(user);
+                    String reporterName =
+                            getFallbackReporterName(user);
 
                     saveReport(
                             itemName,
@@ -241,7 +415,8 @@ public class ReportActivity extends AppCompatActivity {
                             description,
                             location,
                             incidentDate,
-                            reporterName
+                            reporterName,
+                            itemCondition
                     );
                 });
     }
@@ -259,6 +434,7 @@ public class ReportActivity extends AppCompatActivity {
         }
 
         if (user.getEmail() != null) {
+
             return user.getEmail();
         }
 
@@ -275,7 +451,8 @@ public class ReportActivity extends AppCompatActivity {
             String description,
             String location,
             String incidentDate,
-            String reporterName
+            String reporterName,
+            int itemCondition
     ) {
 
         reportManager.submitReport(
@@ -286,6 +463,8 @@ public class ReportActivity extends AppCompatActivity {
                 location,
                 incidentDate,
                 reporterName,
+                itemCondition,
+
                 new ReportManager.ReportCallback() {
 
                     @Override
