@@ -1,0 +1,262 @@
+
+package com.example.findora;
+
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.DocumentSnapshot;
+
+import java.util.HashMap;
+import java.util.Map;
+
+public class AuthManager {
+
+    private final FirebaseAuth firebaseAuth;
+    private final FirebaseFirestore firestore;
+
+    public AuthManager() {
+        firebaseAuth = FirebaseAuth.getInstance();
+        firestore = FirebaseFirestore.getInstance();
+    }
+
+    // Callback for authentication results
+    public interface AuthCallback {
+        void onSuccess(
+                String uid,
+                String fullName,
+                String email,
+                String role
+        );
+
+        void onFailure(String errorMessage);
+    }
+
+    // ==============================
+    // STUDENT REGISTRATION
+    // ==============================
+
+    public void register(
+            String fullName,
+            String email,
+            String password,
+            AuthCallback callback
+    ) {
+
+        if (fullName == null || fullName.trim().isEmpty()
+                || email == null || email.trim().isEmpty()
+                || password == null || password.length() < 6) {
+
+            callback.onFailure(
+                    "Please enter a valid name, email, and password (minimum 6 characters)."
+            );
+            return;
+        }
+
+        String cleanName = fullName.trim();
+        String cleanEmail = email.trim().toLowerCase();
+
+        firebaseAuth.createUserWithEmailAndPassword(
+                cleanEmail,
+                password
+        ).addOnCompleteListener(task -> {
+
+            if (!task.isSuccessful()) {
+                callback.onFailure(
+                        task.getException() != null
+                                ? task.getException().getMessage()
+                                : "Registration failed."
+                );
+                return;
+            }
+
+            FirebaseUser user = firebaseAuth.getCurrentUser();
+
+            if (user == null) {
+                callback.onFailure(
+                        "Unable to retrieve user information."
+                );
+                return;
+            }
+
+            String uid = user.getUid();
+
+            Map<String, Object> userProfile = new HashMap<>();
+
+            userProfile.put("uid", uid);
+            userProfile.put("fullName", cleanName);
+            userProfile.put("email", cleanEmail);
+
+            // Public registration always creates a Student account.
+            userProfile.put("role", "student");
+
+            firestore.collection("users")
+                    .document(uid)
+                    .set(userProfile)
+                    .addOnSuccessListener(unused -> {
+
+                        callback.onSuccess(
+                                uid,
+                                cleanName,
+                                cleanEmail,
+                                "student"
+                        );
+
+                    })
+                    .addOnFailureListener(error -> {
+
+                        firebaseAuth.signOut();
+
+                        callback.onFailure(
+                                "Account created, but profile could not be saved. "
+                                        + error.getMessage()
+                        );
+
+                    });
+
+        });
+    }
+
+    // ==============================
+    // USER LOGIN
+    // ==============================
+
+    public void login(
+            String email,
+            String password,
+            AuthCallback callback
+    ) {
+
+        if (email == null || email.trim().isEmpty()
+                || password == null || password.isEmpty()) {
+
+            callback.onFailure(
+                    "Please enter your email and password."
+            );
+            return;
+        }
+
+        String cleanEmail = email.trim().toLowerCase();
+
+        firebaseAuth.signInWithEmailAndPassword(
+                cleanEmail,
+                password
+        ).addOnCompleteListener(task -> {
+
+            if (!task.isSuccessful()) {
+                callback.onFailure(
+                        task.getException() != null
+                                ? task.getException().getMessage()
+                                : "Login failed."
+                );
+                return;
+            }
+
+            FirebaseUser user = firebaseAuth.getCurrentUser();
+
+            if (user == null) {
+                callback.onFailure(
+                        "Unable to retrieve user information."
+                );
+                return;
+            }
+
+            String uid = user.getUid();
+
+            firestore.collection("users")
+                    .document(uid)
+                    .get()
+                    .addOnSuccessListener(document -> {
+
+                        if (!document.exists()) {
+
+                            firebaseAuth.signOut();
+
+                            callback.onFailure(
+                                    "User profile not found in Firestore."
+                            );
+                            return;
+                        }
+
+                        String fullName =
+                                document.getString("fullName");
+
+                        String storedEmail =
+                                document.getString("email");
+
+                        String role =
+                                document.getString("role");
+
+                        if (role == null
+                                || (!role.equalsIgnoreCase("admin")
+                                && !role.equalsIgnoreCase("student"))) {
+
+                            firebaseAuth.signOut();
+
+                            callback.onFailure(
+                                    "Invalid user role."
+                            );
+                            return;
+                        }
+
+                        if (fullName == null) {
+                            fullName = "";
+                        }
+
+                        if (storedEmail == null) {
+                            storedEmail = user.getEmail();
+                        }
+
+                        callback.onSuccess(
+                                uid,
+                                fullName,
+                                storedEmail,
+                                role.toLowerCase()
+                        );
+
+                    })
+                    .addOnFailureListener(error -> {
+
+                        firebaseAuth.signOut();
+
+                        callback.onFailure(
+                                "Unable to load user profile: "
+                                        + error.getMessage()
+                        );
+
+                    });
+
+        });
+    }
+
+    // ==============================
+    // LOGOUT
+    // ==============================
+
+    public void logout() {
+        firebaseAuth.signOut();
+    }
+
+    // ==============================
+    // CHECK LOGIN STATUS
+    // ==============================
+
+    public boolean isLoggedIn() {
+        return firebaseAuth.getCurrentUser() != null;
+    }
+
+    // ==============================
+    // GET CURRENT USER ID
+    // ==============================
+
+    public String getCurrentUserId() {
+
+        FirebaseUser user = firebaseAuth.getCurrentUser();
+
+        if (user != null) {
+            return user.getUid();
+        }
+
+        return null;
+    }
+
+}
