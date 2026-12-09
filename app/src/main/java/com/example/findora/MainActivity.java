@@ -11,10 +11,13 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.SeekBar;
+import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -22,6 +25,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
@@ -39,8 +43,16 @@ import java.util.Map;
 
 public class MainActivity extends AppCompatActivity {
 
+    // =====================================
+    // FIREBASE
+    // =====================================
+
     private AuthManager authManager;
     private FirebaseFirestore firestore;
+
+    // =====================================
+    // AUTHENTICATION VIEWS
+    // =====================================
 
     private LinearLayout loginContainer;
     private LinearLayout registerContainer;
@@ -51,11 +63,18 @@ public class MainActivity extends AppCompatActivity {
     private EditText registerFullName;
     private EditText registerEmail;
     private EditText registerPassword;
+    private Spinner registerUpdateTypeSpinner;
+    private SeekBar registerMatchSensitivity;
+    private CheckBox registerTermsCheckbox;
 
     private Button loginButton;
     private Button registerButton;
 
     private TextView authStatus;
+
+    // =====================================
+    // APP COLORS
+    // =====================================
 
     private final int NAVY = Color.rgb(20, 32, 57);
     private final int GOLD = Color.rgb(198, 164, 90);
@@ -63,6 +82,10 @@ public class MainActivity extends AppCompatActivity {
     private final int GRAY = Color.rgb(110, 110, 110);
     private final int GREEN = Color.rgb(35, 135, 85);
     private final int RED = Color.rgb(190, 55, 55);
+
+    // =====================================
+    // DASHBOARD
+    // =====================================
 
     private LinearLayout dashboardContent;
 
@@ -72,7 +95,15 @@ public class MainActivity extends AppCompatActivity {
     private String currentRole = "student";
     private String currentPage = "home";
 
+    // =====================================
+    // QR CONFIGURATION
+    // =====================================
+
     private static final String QR_PREFIX = "FINDORA_PICKUP:";
+
+    // =====================================
+    // ACTIVITY LIFECYCLE
+    // =====================================
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -89,6 +120,7 @@ public class MainActivity extends AppCompatActivity {
     // =========================================================
 
     private void showAuthScreen() {
+
         setContentView(R.layout.activity_main);
 
         initializeViews();
@@ -96,6 +128,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void initializeViews() {
+
         loginContainer = findViewById(R.id.loginContainer);
         registerContainer = findViewById(R.id.registerContainer);
 
@@ -106,6 +139,10 @@ public class MainActivity extends AppCompatActivity {
         registerEmail = findViewById(R.id.registerEmail);
         registerPassword = findViewById(R.id.registerPassword);
 
+        registerUpdateTypeSpinner = findViewById(R.id.registerUpdateTypeSpinner);
+        registerMatchSensitivity = findViewById(R.id.registerMatchSensitivity);
+        registerTermsCheckbox = findViewById(R.id.registerTermsCheckbox);
+
         loginButton = findViewById(R.id.loginButton);
         registerButton = findViewById(R.id.registerButton);
 
@@ -113,6 +150,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void setupClickListeners() {
+
         findViewById(R.id.openRegisterButton)
                 .setOnClickListener(v -> showRegisterForm());
 
@@ -120,32 +158,47 @@ public class MainActivity extends AppCompatActivity {
                 .setOnClickListener(v -> showLoginForm());
 
         loginButton.setOnClickListener(v -> performLogin());
+
         registerButton.setOnClickListener(v -> performRegistration());
     }
 
     private void showRegisterForm() {
+
         loginContainer.setVisibility(View.GONE);
         registerContainer.setVisibility(View.VISIBLE);
+
         authStatus.setText("");
     }
 
     private void showLoginForm() {
+
         registerContainer.setVisibility(View.GONE);
         loginContainer.setVisibility(View.VISIBLE);
+
         authStatus.setText("");
     }
 
+    // =====================================
+    // LOGIN
+    // =====================================
+
     private void performLogin() {
-        String email = loginEmail.getText().toString().trim();
-        String password = loginPassword.getText().toString();
+
+        String email = loginEmail.getText()
+                .toString().trim();
+
+        String password = loginPassword.getText()
+                .toString();
 
         if (email.isEmpty()) {
+
             loginEmail.setError("Email is required");
             loginEmail.requestFocus();
             return;
         }
 
         if (password.isEmpty()) {
+
             loginPassword.setError("Password is required");
             loginPassword.requestFocus();
             return;
@@ -154,75 +207,137 @@ public class MainActivity extends AppCompatActivity {
         loginButton.setEnabled(false);
         loginButton.setText("Signing in...");
 
-        authManager.login(email, password, new AuthManager.AuthCallback() {
-            @Override
-            public void onSuccess(
-                    String uid,
-                    String fullName,
-                    String email,
-                    String role
-            ) {
-                runOnUiThread(() -> {
-                    loginButton.setEnabled(true);
-                    loginButton.setText("Login");
+        authManager.login(
+                email,
+                password,
+                new AuthManager.AuthCallback() {
 
-                    String userRole = role == null ? "student" : role.trim();
+                    @Override
+                    public void onSuccess(
+                            String uid,
+                            String fullName,
+                            String email,
+                            String role
+                    ) {
 
-                    String userName = fullName == null
-                            || fullName.trim().isEmpty()
-                            ? "Student"
-                            : fullName.trim();
+                        runOnUiThread(() -> {
 
-                    Toast.makeText(
-                            MainActivity.this,
-                            "Login successful!",
-                            Toast.LENGTH_SHORT
-                    ).show();
+                            loginButton.setEnabled(true);
+                            loginButton.setText("Login");
 
-                    showDashboard(uid, userName, email, userRole);
-                });
-            }
+                            String userRole = role == null
+                                    ? "student"
+                                    : role.trim();
 
-            @Override
-            public void onFailure(String errorMessage) {
-                runOnUiThread(() -> {
-                    loginButton.setEnabled(true);
-                    loginButton.setText("Login");
+                            String userName = fullName == null
+                                    || fullName.trim().isEmpty()
+                                    ? "Student"
+                                    : fullName.trim();
 
-                    authStatus.setText("Login failed: " + errorMessage);
+                            Toast.makeText(
+                                    MainActivity.this,
+                                    "Login successful!",
+                                    Toast.LENGTH_SHORT
+                            ).show();
 
-                    Toast.makeText(
-                            MainActivity.this,
-                            errorMessage,
-                            Toast.LENGTH_LONG
-                    ).show();
-                });
-            }
-        });
+                            showDashboard(
+                                    uid,
+                                    userName,
+                                    email,
+                                    userRole
+                            );
+                        });
+                    }
+
+                    @Override
+                    public void onFailure(String errorMessage) {
+
+                        runOnUiThread(() -> {
+
+                            loginButton.setEnabled(true);
+                            loginButton.setText("Login");
+
+                            authStatus.setText(
+                                    "Login failed: " + errorMessage
+                            );
+
+                            Toast.makeText(
+                                    MainActivity.this,
+                                    errorMessage,
+                                    Toast.LENGTH_LONG
+                            ).show();
+                        });
+                    }
+                }
+        );
     }
 
+    // =====================================
+    // REGISTRATION
+    // =====================================
+
     private void performRegistration() {
-        String fullName = registerFullName.getText().toString().trim();
-        String email = registerEmail.getText().toString().trim();
-        String password = registerPassword.getText().toString();
+
+        String fullName = registerFullName.getText()
+                .toString().trim();
+
+        String email = registerEmail.getText()
+                .toString().trim();
+
+        String password = registerPassword.getText()
+                .toString();
+
+        String preferredUpdateType = "All Updates";
+        if (registerUpdateTypeSpinner != null
+                && registerUpdateTypeSpinner.getSelectedItem() != null) {
+            preferredUpdateType = registerUpdateTypeSpinner
+                    .getSelectedItem().toString().trim();
+        }
+
+        int matchSensitivity = 50;
+        if (registerMatchSensitivity != null) {
+            matchSensitivity = registerMatchSensitivity.getProgress();
+        }
+
+        boolean termsAccepted = registerTermsCheckbox != null
+                && registerTermsCheckbox.isChecked();
 
         if (fullName.isEmpty()) {
+
             registerFullName.setError("Full name is required");
             registerFullName.requestFocus();
             return;
         }
 
         if (email.isEmpty()) {
+
             registerEmail.setError("Email is required");
             registerEmail.requestFocus();
             return;
         }
 
         if (password.length() < 6) {
+
             registerPassword.setError(
                     "Password must contain at least 6 characters"
             );
+
             registerPassword.requestFocus();
+            return;
+        }
+
+        if (!termsAccepted) {
+
+            Toast.makeText(
+                    MainActivity.this,
+                    "You must agree to the Terms and Conditions to register.",
+                    Toast.LENGTH_LONG
+            ).show();
+
+            authStatus.setText(
+                    "Registration failed: Terms and Conditions must be accepted."
+            );
+
             return;
         }
 
@@ -233,7 +348,11 @@ public class MainActivity extends AppCompatActivity {
                 fullName,
                 email,
                 password,
+                preferredUpdateType,
+                matchSensitivity,
+                termsAccepted,
                 new AuthManager.AuthCallback() {
+
                     @Override
                     public void onSuccess(
                             String uid,
@@ -241,9 +360,11 @@ public class MainActivity extends AppCompatActivity {
                             String email,
                             String role
                     ) {
+
                         authManager.logout();
 
                         runOnUiThread(() -> {
+
                             registerButton.setEnabled(true);
                             registerButton.setText("Create Account");
 
@@ -270,7 +391,9 @@ public class MainActivity extends AppCompatActivity {
 
                     @Override
                     public void onFailure(String errorMessage) {
+
                         runOnUiThread(() -> {
+
                             registerButton.setEnabled(true);
                             registerButton.setText("Create Account");
 
@@ -299,10 +422,20 @@ public class MainActivity extends AppCompatActivity {
             String email,
             String role
     ) {
+
         currentUid = uid == null ? "" : uid;
-        currentName = fullName == null ? "Student" : fullName;
-        currentEmail = email == null ? "" : email;
-        currentRole = role == null ? "student" : role.trim();
+
+        currentName = fullName == null
+                ? "Student"
+                : fullName;
+
+        currentEmail = email == null
+                ? ""
+                : email;
+
+        currentRole = role == null
+                ? "student"
+                : role.trim();
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -346,18 +479,22 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private boolean isAdmin() {
+
         return "admin".equalsIgnoreCase(currentRole);
     }
 
     private void showDashboardPage(String page) {
+
         if (dashboardContent == null) {
             return;
         }
 
         currentPage = page;
+
         dashboardContent.removeAllViews();
 
         switch (page) {
+
             case "home":
                 showHomePage();
                 break;
@@ -392,7 +529,12 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    // =========================================================
+    // HOME PAGE
+    // =========================================================
+
     private void showHomePage() {
+
         addText("FINDORA", 27, NAVY, true);
 
         addText(
@@ -421,6 +563,7 @@ public class MainActivity extends AppCompatActivity {
         addSpace(25);
 
         if (isAdmin()) {
+
             addText("Admin Dashboard", 19, NAVY, true);
 
             addActionCard(
@@ -442,7 +585,13 @@ public class MainActivity extends AppCompatActivity {
             );
 
         } else {
-            addText("What would you like to do?", 19, NAVY, true);
+
+            addText(
+                    "What would you like to do?",
+                    19,
+                    NAVY,
+                    true
+            );
 
             addActionCard(
                     "Report Lost Item",
@@ -472,7 +621,13 @@ public class MainActivity extends AppCompatActivity {
         addSpace(15);
 
         addText("Collection Point", 17, NAVY, true);
-        addText("Security Post Collection Box", 14, GRAY, false);
+
+        addText(
+                "Security Post Collection Box",
+                14,
+                GRAY,
+                false
+        );
     }
 
     // =========================================================
@@ -480,6 +635,7 @@ public class MainActivity extends AppCompatActivity {
     // =========================================================
 
     private void showBrowsePage() {
+
         addText("Browse Items", 25, NAVY, true);
 
         addText(
@@ -498,11 +654,16 @@ public class MainActivity extends AppCompatActivity {
                 false
         );
 
-        Button refreshButton = createButton("Refresh Items", NAVY);
+        Button refreshButton = createButton(
+                "Refresh Items",
+                NAVY
+        );
+
         addDashboardButton(refreshButton);
 
         LinearLayout itemList = new LinearLayout(this);
         itemList.setOrientation(LinearLayout.VERTICAL);
+
         dashboardContent.addView(itemList);
 
         refreshButton.setOnClickListener(
@@ -516,16 +677,21 @@ public class MainActivity extends AppCompatActivity {
             LinearLayout itemList,
             TextView statusText
     ) {
+
         itemList.removeAllViews();
+
         statusText.setText("Loading published items...");
 
         firestore.collection("reports")
                 .whereEqualTo("status", "PUBLISHED")
                 .get()
+
                 .addOnSuccessListener(snapshot -> {
+
                     itemList.removeAllViews();
 
                     if (snapshot.isEmpty()) {
+
                         statusText.setText("No Published Items Yet");
 
                         addTextTo(
@@ -535,6 +701,7 @@ public class MainActivity extends AppCompatActivity {
                                 GRAY,
                                 false
                         );
+
                         return;
                     }
 
@@ -543,10 +710,17 @@ public class MainActivity extends AppCompatActivity {
                     );
 
                     for (DocumentSnapshot document : snapshot.getDocuments()) {
-                        addReportCard(itemList, document, false);
+
+                        addReportCard(
+                                itemList,
+                                document,
+                                false
+                        );
                     }
                 })
+
                 .addOnFailureListener(exception -> {
+
                     statusText.setText("Failed to load items.");
 
                     addTextTo(
@@ -564,6 +738,7 @@ public class MainActivity extends AppCompatActivity {
     // =========================================================
 
     private void showMyReportsPage() {
+
         addText("My Reports", 25, NAVY, true);
 
         addText(
@@ -582,11 +757,16 @@ public class MainActivity extends AppCompatActivity {
                 false
         );
 
-        Button refreshButton = createButton("Refresh My Reports", NAVY);
+        Button refreshButton = createButton(
+                "Refresh My Reports",
+                NAVY
+        );
+
         addDashboardButton(refreshButton);
 
         LinearLayout reportList = new LinearLayout(this);
         reportList.setOrientation(LinearLayout.VERTICAL);
+
         dashboardContent.addView(reportList);
 
         refreshButton.setOnClickListener(
@@ -600,11 +780,14 @@ public class MainActivity extends AppCompatActivity {
             LinearLayout reportList,
             TextView statusText
     ) {
-        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+
+        FirebaseUser user = FirebaseAuth.getInstance()
+                .getCurrentUser();
 
         reportList.removeAllViews();
 
         if (user == null) {
+
             statusText.setText("Please login first.");
             return;
         }
@@ -614,10 +797,13 @@ public class MainActivity extends AppCompatActivity {
         firestore.collection("reports")
                 .whereEqualTo("reporterUid", user.getUid())
                 .get()
+
                 .addOnSuccessListener(snapshot -> {
+
                     reportList.removeAllViews();
 
                     if (snapshot.isEmpty()) {
+
                         statusText.setText("No Reports Yet");
 
                         addTextTo(
@@ -627,6 +813,7 @@ public class MainActivity extends AppCompatActivity {
                                 GRAY,
                                 false
                         );
+
                         return;
                     }
 
@@ -635,10 +822,17 @@ public class MainActivity extends AppCompatActivity {
                     );
 
                     for (DocumentSnapshot document : snapshot.getDocuments()) {
-                        addReportCard(reportList, document, true);
+
+                        addReportCard(
+                                reportList,
+                                document,
+                                true
+                        );
                     }
                 })
+
                 .addOnFailureListener(exception -> {
+
                     statusText.setText("Failed to load your reports.");
 
                     addTextTo(
@@ -656,6 +850,7 @@ public class MainActivity extends AppCompatActivity {
     // =========================================================
 
     private void showMyClaimsPage() {
+
         addText("My Claims", 25, NAVY, true);
 
         addText(
@@ -674,11 +869,16 @@ public class MainActivity extends AppCompatActivity {
                 false
         );
 
-        Button refreshButton = createButton("Refresh My Claims", NAVY);
+        Button refreshButton = createButton(
+                "Refresh My Claims",
+                NAVY
+        );
+
         addDashboardButton(refreshButton);
 
         LinearLayout claimList = new LinearLayout(this);
         claimList.setOrientation(LinearLayout.VERTICAL);
+
         dashboardContent.addView(claimList);
 
         refreshButton.setOnClickListener(
@@ -692,11 +892,14 @@ public class MainActivity extends AppCompatActivity {
             LinearLayout claimList,
             TextView statusText
     ) {
-        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+
+        FirebaseUser user = FirebaseAuth.getInstance()
+                .getCurrentUser();
 
         claimList.removeAllViews();
 
         if (user == null) {
+
             statusText.setText("Please login first.");
             return;
         }
@@ -706,10 +909,13 @@ public class MainActivity extends AppCompatActivity {
         firestore.collection("claims")
                 .whereEqualTo("claimantId", user.getUid())
                 .get()
+
                 .addOnSuccessListener(snapshot -> {
+
                     claimList.removeAllViews();
 
                     if (snapshot.isEmpty()) {
+
                         statusText.setText("No Claims Yet");
 
                         addTextTo(
@@ -719,6 +925,7 @@ public class MainActivity extends AppCompatActivity {
                                 GRAY,
                                 false
                         );
+
                         return;
                     }
 
@@ -727,10 +934,17 @@ public class MainActivity extends AppCompatActivity {
                     );
 
                     for (DocumentSnapshot document : snapshot.getDocuments()) {
-                        addClaimCard(claimList, document, false);
+
+                        addClaimCard(
+                                claimList,
+                                document,
+                                false
+                        );
                     }
                 })
+
                 .addOnFailureListener(exception -> {
+
                     statusText.setText("Failed to load your claims.");
 
                     addTextTo(
@@ -748,7 +962,9 @@ public class MainActivity extends AppCompatActivity {
     // =========================================================
 
     private void showAdminClaimsPage() {
+
         if (!isAdmin()) {
+
             Toast.makeText(
                     this,
                     "Admin access only.",
@@ -769,6 +985,7 @@ public class MainActivity extends AppCompatActivity {
         );
 
         addSpace(15);
+
         addText("Pending Claims", 19, NAVY, true);
 
         TextView pendingStatus = addText(
@@ -782,10 +999,12 @@ public class MainActivity extends AppCompatActivity {
                 "Refresh Pending Claims",
                 NAVY
         );
+
         addDashboardButton(refreshPendingButton);
 
         LinearLayout pendingList = new LinearLayout(this);
         pendingList.setOrientation(LinearLayout.VERTICAL);
+
         dashboardContent.addView(pendingList);
 
         refreshPendingButton.setOnClickListener(
@@ -795,7 +1014,13 @@ public class MainActivity extends AppCompatActivity {
         loadPendingClaims(pendingList, pendingStatus);
 
         addSpace(18);
-        addText("Approved Claims / QR Recovery", 19, NAVY, true);
+
+        addText(
+                "Approved Claims / QR Recovery",
+                19,
+                NAVY,
+                true
+        );
 
         addText(
                 "Use this section when an approved claim does not have a pickup QR code.",
@@ -815,39 +1040,54 @@ public class MainActivity extends AppCompatActivity {
                 "Refresh Approved Claims",
                 GOLD
         );
+
         refreshApprovedButton.setTextColor(NAVY);
+
         addDashboardButton(refreshApprovedButton);
 
         LinearLayout approvedList = new LinearLayout(this);
         approvedList.setOrientation(LinearLayout.VERTICAL);
+
         dashboardContent.addView(approvedList);
 
         refreshApprovedButton.setOnClickListener(
-                v -> loadApprovedClaimsForRecovery(approvedList, approvedStatus)
+                v -> loadApprovedClaimsForRecovery(
+                        approvedList,
+                        approvedStatus
+                )
         );
 
-        loadApprovedClaimsForRecovery(approvedList, approvedStatus);
+        loadApprovedClaimsForRecovery(
+                approvedList,
+                approvedStatus
+        );
     }
 
     private void loadPendingClaims(
             LinearLayout claimList,
             TextView statusText
     ) {
+
         if (!isAdmin()) {
+
             statusText.setText("Admin access only.");
             return;
         }
 
         claimList.removeAllViews();
+
         statusText.setText("Loading pending claims...");
 
         firestore.collection("claims")
                 .whereEqualTo("status", "PENDING_REVIEW")
                 .get()
+
                 .addOnSuccessListener(snapshot -> {
+
                     claimList.removeAllViews();
 
                     if (snapshot.isEmpty()) {
+
                         statusText.setText("No pending claims.");
 
                         addTextTo(
@@ -857,6 +1097,7 @@ public class MainActivity extends AppCompatActivity {
                                 GRAY,
                                 false
                         );
+
                         return;
                     }
 
@@ -865,10 +1106,17 @@ public class MainActivity extends AppCompatActivity {
                     );
 
                     for (DocumentSnapshot document : snapshot.getDocuments()) {
-                        addClaimCard(claimList, document, true);
+
+                        addClaimCard(
+                                claimList,
+                                document,
+                                true
+                        );
                     }
                 })
+
                 .addOnFailureListener(exception -> {
+
                     statusText.setText("Failed to load claims.");
 
                     addTextTo(
@@ -889,21 +1137,27 @@ public class MainActivity extends AppCompatActivity {
             LinearLayout claimList,
             TextView statusText
     ) {
+
         if (!isAdmin()) {
+
             statusText.setText("Admin access only.");
             return;
         }
 
         claimList.removeAllViews();
+
         statusText.setText("Loading approved claims...");
 
         firestore.collection("claims")
                 .whereEqualTo("status", "APPROVED")
                 .get()
+
                 .addOnSuccessListener(snapshot -> {
+
                     claimList.removeAllViews();
 
                     if (snapshot.isEmpty()) {
+
                         statusText.setText("No approved claims yet.");
 
                         addTextTo(
@@ -913,6 +1167,7 @@ public class MainActivity extends AppCompatActivity {
                                 GRAY,
                                 false
                         );
+
                         return;
                     }
 
@@ -921,10 +1176,16 @@ public class MainActivity extends AppCompatActivity {
                     );
 
                     for (DocumentSnapshot document : snapshot.getDocuments()) {
-                        addApprovedClaimRecoveryCard(claimList, document);
+
+                        addApprovedClaimRecoveryCard(
+                                claimList,
+                                document
+                        );
                     }
                 })
+
                 .addOnFailureListener(exception -> {
+
                     statusText.setText("Failed to load approved claims.");
 
                     addTextTo(
@@ -941,6 +1202,7 @@ public class MainActivity extends AppCompatActivity {
             LinearLayout container,
             DocumentSnapshot claimDocument
     ) {
+
         LinearLayout card = createCard();
 
         addTextTo(
@@ -952,9 +1214,24 @@ public class MainActivity extends AppCompatActivity {
         );
 
         addDetailLine(card, "Claim Status", "APPROVED");
-        addDetailLine(card, "Claimant", getField(claimDocument, "claimantName"));
-        addDetailLine(card, "Claimant Email", getField(claimDocument, "claimantEmail"));
-        addDetailLine(card, "Report ID", getField(claimDocument, "reportId"));
+
+        addDetailLine(
+                card,
+                "Claimant",
+                getField(claimDocument, "claimantName")
+        );
+
+        addDetailLine(
+                card,
+                "Claimant Email",
+                getField(claimDocument, "claimantEmail")
+        );
+
+        addDetailLine(
+                card,
+                "Report ID",
+                getField(claimDocument, "reportId")
+        );
 
         String linkedSessionId = getRawString(
                 claimDocument,
@@ -964,22 +1241,27 @@ public class MainActivity extends AppCompatActivity {
         addDetailLine(
                 card,
                 "Pickup Session",
-                linkedSessionId.isEmpty() ? "Not linked yet" : linkedSessionId
+                linkedSessionId.isEmpty()
+                        ? "Not linked yet"
+                        : linkedSessionId
         );
 
         Button repairButton = createButton(
                 "Check / Repair Pickup QR",
                 GOLD
         );
+
         repairButton.setTextColor(NAVY);
 
         LinearLayout.LayoutParams buttonParams =
                 new LinearLayout.LayoutParams(-1, dp(48));
+
         buttonParams.topMargin = dp(14);
 
         card.addView(repairButton, buttonParams);
 
         repairButton.setOnClickListener(v -> {
+
             repairButton.setEnabled(false);
             repairButton.setText("Checking...");
 
@@ -991,6 +1273,7 @@ public class MainActivity extends AppCompatActivity {
 
         LinearLayout.LayoutParams cardParams =
                 new LinearLayout.LayoutParams(-1, -2);
+
         cardParams.bottomMargin = dp(15);
 
         container.addView(card, cardParams);
@@ -1000,7 +1283,9 @@ public class MainActivity extends AppCompatActivity {
             DocumentSnapshot claimDocument,
             Button repairButton
     ) {
+
         if (!isAdmin()) {
+
             repairButton.setEnabled(true);
             repairButton.setText("Check / Repair Pickup QR");
 
@@ -1009,11 +1294,19 @@ public class MainActivity extends AppCompatActivity {
                     "Admin access only.",
                     Toast.LENGTH_SHORT
             ).show();
+
             return;
         }
 
-        String claimStatus = getRawString(claimDocument, "status");
-        String claimantId = getRawString(claimDocument, "claimantId");
+        String claimStatus = getRawString(
+                claimDocument,
+                "status"
+        );
+
+        String claimantId = getRawString(
+                claimDocument,
+                "claimantId"
+        );
 
         if (!"APPROVED".equalsIgnoreCase(claimStatus)
                 || claimantId.isEmpty()) {
@@ -1026,34 +1319,42 @@ public class MainActivity extends AppCompatActivity {
                     "This claim is not approved or claimant information is missing.",
                     Toast.LENGTH_LONG
             ).show();
+
             return;
         }
 
         firestore.collection("pickup_sessions")
                 .whereEqualTo("claimId", claimDocument.getId())
                 .get()
+
                 .addOnSuccessListener(snapshot -> {
+
                     DocumentSnapshot existingSession = null;
 
                     for (DocumentSnapshot candidate : snapshot.getDocuments()) {
+
                         if ("ACTIVE".equalsIgnoreCase(
                                 getRawString(candidate, "status")
                         )) {
+
                             existingSession = candidate;
                             break;
                         }
 
                         if (existingSession == null) {
+
                             existingSession = candidate;
                         }
                     }
 
                     if (existingSession != null) {
+
                         linkExistingPickupSession(
                                 claimDocument,
                                 existingSession,
                                 repairButton
                         );
+
                         return;
                     }
 
@@ -1063,7 +1364,9 @@ public class MainActivity extends AppCompatActivity {
                             repairButton
                     );
                 })
+
                 .addOnFailureListener(exception -> {
+
                     repairButton.setEnabled(true);
                     repairButton.setText("Check / Repair Pickup QR");
 
@@ -1081,6 +1384,7 @@ public class MainActivity extends AppCompatActivity {
             DocumentSnapshot sessionDocument,
             Button repairButton
     ) {
+
         String sessionOwnerId = getRawString(
                 sessionDocument,
                 "ownerId"
@@ -1092,6 +1396,7 @@ public class MainActivity extends AppCompatActivity {
         );
 
         if (!claimantId.equals(sessionOwnerId)) {
+
             repairButton.setEnabled(true);
             repairButton.setText("Check / Repair Pickup QR");
 
@@ -1100,6 +1405,7 @@ public class MainActivity extends AppCompatActivity {
                     "An existing pickup session has a different owner. Please inspect the Firestore data.",
                     Toast.LENGTH_LONG
             ).show();
+
             return;
         }
 
@@ -1109,6 +1415,7 @@ public class MainActivity extends AppCompatActivity {
         );
 
         if (sessionDocument.getId().equals(currentLinkedId)) {
+
             repairButton.setEnabled(true);
             repairButton.setText("Check / Repair Pickup QR");
 
@@ -1119,17 +1426,28 @@ public class MainActivity extends AppCompatActivity {
             ).show();
 
             showDashboardPage("adminClaims");
+
             return;
         }
 
         Map<String, Object> updates = new HashMap<>();
-        updates.put("pickupSessionId", sessionDocument.getId());
-        updates.put("updatedAt", FieldValue.serverTimestamp());
+
+        updates.put(
+                "pickupSessionId",
+                sessionDocument.getId()
+        );
+
+        updates.put(
+                "updatedAt",
+                FieldValue.serverTimestamp()
+        );
 
         firestore.collection("claims")
                 .document(claimDocument.getId())
                 .update(updates)
+
                 .addOnSuccessListener(unused -> {
+
                     Toast.makeText(
                             this,
                             "Existing pickup QR successfully linked to the claim.",
@@ -1138,7 +1456,9 @@ public class MainActivity extends AppCompatActivity {
 
                     showDashboardPage("adminClaims");
                 })
+
                 .addOnFailureListener(exception -> {
+
                     repairButton.setEnabled(true);
                     repairButton.setText("Check / Repair Pickup QR");
 
@@ -1156,28 +1476,45 @@ public class MainActivity extends AppCompatActivity {
             String claimantId,
             Button repairButton
     ) {
+
         String sessionId = firestore.collection("pickup_sessions")
                 .document()
                 .getId();
 
         Map<String, Object> claimUpdates = new HashMap<>();
-        claimUpdates.put("pickupSessionId", sessionId);
-        claimUpdates.put("updatedAt", FieldValue.serverTimestamp());
+
+        claimUpdates.put(
+                "pickupSessionId",
+                sessionId
+        );
+
+        claimUpdates.put(
+                "updatedAt",
+                FieldValue.serverTimestamp()
+        );
 
         Map<String, Object> pickupSession = new HashMap<>();
+
         pickupSession.put("status", "ACTIVE");
         pickupSession.put("ownerId", claimantId);
         pickupSession.put("claimId", claimDocument.getId());
+
         pickupSession.put(
                 "reportId",
                 getRawString(claimDocument, "reportId")
         );
+
         pickupSession.put(
                 "itemName",
                 getRawString(claimDocument, "itemName")
         );
+
         pickupSession.put("createdBy", currentUid);
-        pickupSession.put("createdAt", FieldValue.serverTimestamp());
+
+        pickupSession.put(
+                "createdAt",
+                FieldValue.serverTimestamp()
+        );
 
         WriteBatch batch = firestore.batch();
 
@@ -1194,7 +1531,9 @@ public class MainActivity extends AppCompatActivity {
         );
 
         batch.commit()
+
                 .addOnSuccessListener(unused -> {
+
                     Toast.makeText(
                             this,
                             "Pickup QR successfully generated and linked!",
@@ -1203,7 +1542,9 @@ public class MainActivity extends AppCompatActivity {
 
                     showDashboardPage("adminClaims");
                 })
+
                 .addOnFailureListener(exception -> {
+
                     repairButton.setEnabled(true);
                     repairButton.setText("Check / Repair Pickup QR");
 
@@ -1225,6 +1566,7 @@ public class MainActivity extends AppCompatActivity {
             DocumentSnapshot document,
             boolean adminReview
     ) {
+
         LinearLayout card = createCard();
 
         addTextTo(
@@ -1235,7 +1577,10 @@ public class MainActivity extends AppCompatActivity {
                 true
         );
 
-        String claimStatus = getField(document, "status");
+        String claimStatus = getField(
+                document,
+                "status"
+        );
 
         addDetailLine(
                 card,
@@ -1271,25 +1616,43 @@ public class MainActivity extends AppCompatActivity {
                 && "PENDING_REVIEW".equalsIgnoreCase(claimStatus)) {
 
             LinearLayout actionRow = new LinearLayout(this);
+
             actionRow.setOrientation(LinearLayout.HORIZONTAL);
 
             LinearLayout.LayoutParams rowParams =
                     new LinearLayout.LayoutParams(-1, -2);
+
             rowParams.topMargin = dp(15);
 
-            Button approveButton = createButton("Approve", GREEN);
-            Button rejectButton = createButton("Reject", RED);
+            Button approveButton = createButton(
+                    "Approve",
+                    GREEN
+            );
+
+            Button rejectButton = createButton(
+                    "Reject",
+                    RED
+            );
 
             LinearLayout.LayoutParams approveParams =
                     new LinearLayout.LayoutParams(0, dp(48), 1);
+
             approveParams.rightMargin = dp(6);
 
             LinearLayout.LayoutParams rejectParams =
                     new LinearLayout.LayoutParams(0, dp(48), 1);
+
             rejectParams.leftMargin = dp(6);
 
-            actionRow.addView(approveButton, approveParams);
-            actionRow.addView(rejectButton, rejectParams);
+            actionRow.addView(
+                    approveButton,
+                    approveParams
+            );
+
+            actionRow.addView(
+                    rejectButton,
+                    rejectParams
+            );
 
             card.addView(actionRow, rowParams);
 
@@ -1304,6 +1667,7 @@ public class MainActivity extends AppCompatActivity {
 
         LinearLayout.LayoutParams cardParams =
                 new LinearLayout.LayoutParams(-1, -2);
+
         cardParams.bottomMargin = dp(15);
 
         container.addView(card, cardParams);
@@ -1330,6 +1694,7 @@ public class MainActivity extends AppCompatActivity {
 
             LinearLayout.LayoutParams statusParams =
                     new LinearLayout.LayoutParams(-1, -2);
+
             statusParams.topMargin = dp(8);
 
             card.addView(pickupStatus, statusParams);
@@ -1351,25 +1716,31 @@ public class MainActivity extends AppCompatActivity {
             LinearLayout claimCard,
             TextView statusText
     ) {
+
         String pickupSessionId = getRawString(
                 claimDocument,
                 "pickupSessionId"
         );
 
         if (pickupSessionId.isEmpty()) {
+
             findPickupSessionByClaim(
                     claimDocument,
                     claimCard,
                     statusText
             );
+
             return;
         }
 
         firestore.collection("pickup_sessions")
                 .document(pickupSessionId)
                 .get()
+
                 .addOnSuccessListener(session -> {
+
                     if (session.exists()) {
+
                         String linkedClaimId = getRawString(
                                 session,
                                 "claimId"
@@ -1383,14 +1754,18 @@ public class MainActivity extends AppCompatActivity {
                                     claimCard,
                                     statusText
                             );
+
                         } else {
+
                             findPickupSessionByClaim(
                                     claimDocument,
                                     claimCard,
                                     statusText
                             );
                         }
+
                     } else {
+
                         findPickupSessionByClaim(
                                 claimDocument,
                                 claimCard,
@@ -1398,7 +1773,9 @@ public class MainActivity extends AppCompatActivity {
                         );
                     }
                 })
+
                 .addOnFailureListener(exception -> {
+
                     statusText.setText(
                             "Unable to load pickup session: "
                                     + exception.getLocalizedMessage()
@@ -1413,34 +1790,46 @@ public class MainActivity extends AppCompatActivity {
             LinearLayout claimCard,
             TextView statusText
     ) {
-        if (currentUid == null || currentUid.trim().isEmpty()) {
+
+        if (currentUid == null
+                || currentUid.trim().isEmpty()) {
+
             statusText.setText(
                     "Please login again to view your pickup QR."
             );
 
             statusText.setTextColor(RED);
+
             return;
         }
 
-        statusText.setText("Searching for an existing pickup QR...");
+        statusText.setText(
+                "Searching for an existing pickup QR..."
+        );
+
         statusText.setTextColor(GRAY);
 
         firestore.collection("pickup_sessions")
                 .whereEqualTo("ownerId", currentUid)
                 .get()
+
                 .addOnSuccessListener(snapshot -> {
+
                     for (DocumentSnapshot session : snapshot.getDocuments()) {
+
                         String linkedClaimId = getRawString(
                                 session,
                                 "claimId"
                         );
 
                         if (claimDocument.getId().equals(linkedClaimId)) {
+
                             renderPickupSession(
                                     session,
                                     claimCard,
                                     statusText
                             );
+
                             return;
                         }
                     }
@@ -1451,7 +1840,9 @@ public class MainActivity extends AppCompatActivity {
 
                     statusText.setTextColor(RED);
                 })
+
                 .addOnFailureListener(exception -> {
+
                     statusText.setText(
                             "Unable to search for pickup QR: "
                                     + exception.getLocalizedMessage()
@@ -1466,13 +1857,18 @@ public class MainActivity extends AppCompatActivity {
             LinearLayout claimCard,
             TextView statusText
     ) {
+
         String sessionOwnerId = getRawString(
                 session,
                 "ownerId"
         );
 
         if (sessionOwnerId.isEmpty()) {
-            sessionOwnerId = getRawString(session, "claimantId");
+
+            sessionOwnerId = getRawString(
+                    session,
+                    "claimantId"
+            );
         }
 
         if (!isAdmin()
@@ -1484,26 +1880,34 @@ public class MainActivity extends AppCompatActivity {
             );
 
             statusText.setTextColor(RED);
+
             return;
         }
 
-        String status = getRawString(session, "status");
+        String status = getRawString(
+                session,
+                "status"
+        );
 
         if ("USED".equalsIgnoreCase(status)) {
+
             statusText.setText(
                     "Collection completed. This pickup QR has already been used."
             );
 
             statusText.setTextColor(GREEN);
+
             return;
         }
 
         if (!"ACTIVE".equalsIgnoreCase(status)) {
+
             statusText.setText(
                     "This pickup session is not active."
             );
 
             statusText.setTextColor(RED);
+
             return;
         }
 
@@ -1516,13 +1920,29 @@ public class MainActivity extends AppCompatActivity {
         statusText.setTextColor(GRAY);
 
         try {
-            Bitmap qrBitmap = generateQrBitmap(payload, 600);
+
+            Bitmap qrBitmap = generateQrBitmap(
+                    payload,
+                    600
+            );
 
             ImageView qrImage = new ImageView(this);
+
             qrImage.setImageBitmap(qrBitmap);
-            qrImage.setScaleType(ImageView.ScaleType.FIT_CENTER);
+
+            qrImage.setScaleType(
+                    ImageView.ScaleType.FIT_CENTER
+            );
+
             qrImage.setAdjustViewBounds(true);
-            qrImage.setPadding(dp(8), dp(8), dp(8), dp(8));
+
+            qrImage.setPadding(
+                    dp(8),
+                    dp(8),
+                    dp(8),
+                    dp(8)
+            );
+
             qrImage.setBackground(
                     roundBackground(Color.WHITE, 12)
             );
@@ -1537,7 +1957,10 @@ public class MainActivity extends AppCompatActivity {
             imageParams.topMargin = dp(12);
             imageParams.bottomMargin = dp(8);
 
-            claimCard.addView(qrImage, imageParams);
+            claimCard.addView(
+                    qrImage,
+                    imageParams
+            );
 
             TextView sessionLabel = createTextView(
                     "Pickup Session: " + session.getId(),
@@ -1547,13 +1970,22 @@ public class MainActivity extends AppCompatActivity {
             );
 
             sessionLabel.setGravity(Gravity.CENTER);
+
             claimCard.addView(sessionLabel);
 
         } catch (WriterException exception) {
-            statusText.setText("Unable to generate QR code.");
+
+            statusText.setText(
+                    "Unable to generate QR code."
+            );
+
             statusText.setTextColor(RED);
         }
     }
+
+    // =========================================================
+    // QR GENERATOR
+    // =========================================================
 
     private Bitmap generateQrBitmap(
             String content,
@@ -1576,7 +2008,9 @@ public class MainActivity extends AppCompatActivity {
         );
 
         for (int x = 0; x < size; x++) {
+
             for (int y = 0; y < size; y++) {
+
                 bitmap.setPixel(
                         x,
                         y,
@@ -1594,20 +2028,34 @@ public class MainActivity extends AppCompatActivity {
     // STUDENT: SUBMIT CLAIM
     // =========================================================
 
-    private void confirmAndSubmitClaim(DocumentSnapshot report) {
-        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+    private void confirmAndSubmitClaim(
+            DocumentSnapshot report
+    ) {
+
+        FirebaseUser user = FirebaseAuth.getInstance()
+                .getCurrentUser();
 
         if (user == null) {
+
             Toast.makeText(
                     this,
                     "Please login before submitting a claim.",
                     Toast.LENGTH_SHORT
             ).show();
+
             return;
         }
 
-        String reportType = getField(report, "reportType");
-        String reportStatus = getField(report, "status");
+        String reportType = getField(
+                report,
+                "reportType"
+        );
+
+        String reportStatus = getField(
+                report,
+                "status"
+        );
+
         String ownerUid = getReportOwnerUid(report);
 
         if (!"FOUND".equalsIgnoreCase(reportType)
@@ -1618,55 +2066,73 @@ public class MainActivity extends AppCompatActivity {
                     "Only published found items can be claimed.",
                     Toast.LENGTH_LONG
             ).show();
+
             return;
         }
 
         if (ownerUid.equals(user.getUid())) {
+
             Toast.makeText(
                     this,
                     "You cannot claim an item you reported as found.",
                     Toast.LENGTH_LONG
             ).show();
+
             return;
         }
 
         new AlertDialog.Builder(this)
+
                 .setTitle("Claim This Item?")
+
                 .setMessage(
                         "Do you want to submit an ownership claim for "
                                 + getField(report, "itemName") + "?"
                 )
+
                 .setNegativeButton(
                         "Cancel",
                         (dialog, which) -> dialog.dismiss()
                 )
+
                 .setPositiveButton(
                         "Submit Claim",
                         (dialog, which) -> submitClaim(report)
                 )
+
                 .show();
     }
 
-    private void submitClaim(DocumentSnapshot report) {
-        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+    private void submitClaim(
+            DocumentSnapshot report
+    ) {
+
+        FirebaseUser user = FirebaseAuth.getInstance()
+                .getCurrentUser();
 
         if (user == null) {
+
             Toast.makeText(
                     this,
                     "Please login first.",
                     Toast.LENGTH_SHORT
             ).show();
+
             return;
         }
 
         String claimantUid = user.getUid();
+
         String reportId = report.getId();
 
         firestore.collection("claims")
                 .whereEqualTo("claimantId", claimantUid)
                 .get()
+
                 .addOnSuccessListener(snapshot -> {
+
                     for (DocumentSnapshot existingClaim : snapshot.getDocuments()) {
+
                         String existingReportId = getField(
                                 existingClaim,
                                 "reportId"
@@ -1685,6 +2151,7 @@ public class MainActivity extends AppCompatActivity {
                                     "You have already submitted a claim for this item.",
                                     Toast.LENGTH_LONG
                             ).show();
+
                             return;
                         }
                     }
@@ -1699,31 +2166,51 @@ public class MainActivity extends AppCompatActivity {
                                 "Invalid item ownership information.",
                                 Toast.LENGTH_LONG
                         ).show();
+
                         return;
                     }
 
                     Map<String, Object> claim = new HashMap<>();
 
                     claim.put("reportId", reportId);
-                    claim.put("itemName", getField(report, "itemName"));
+
+                    claim.put(
+                            "itemName",
+                            getField(report, "itemName")
+                    );
+
                     claim.put("reportType", "FOUND");
 
                     claim.put("claimantId", claimantUid);
+
                     claim.put("claimantName", currentName);
 
                     claim.put(
                             "claimantEmail",
-                            user.getEmail() == null ? "" : user.getEmail()
+                            user.getEmail() == null
+                                    ? ""
+                                    : user.getEmail()
                     );
 
                     claim.put("reportOwnerId", ownerUid);
+
                     claim.put("status", "PENDING_REVIEW");
-                    claim.put("createdAt", FieldValue.serverTimestamp());
-                    claim.put("updatedAt", FieldValue.serverTimestamp());
+
+                    claim.put(
+                            "createdAt",
+                            FieldValue.serverTimestamp()
+                    );
+
+                    claim.put(
+                            "updatedAt",
+                            FieldValue.serverTimestamp()
+                    );
 
                     firestore.collection("claims")
                             .add(claim)
+
                             .addOnSuccessListener(documentReference -> {
+
                                 Toast.makeText(
                                         this,
                                         "Claim submitted successfully!",
@@ -1732,33 +2219,44 @@ public class MainActivity extends AppCompatActivity {
 
                                 showDashboardPage("myClaims");
                             })
-                            .addOnFailureListener(exception ->
-                                    Toast.makeText(
-                                            this,
-                                            "Failed to submit claim: "
-                                                    + exception.getLocalizedMessage(),
-                                            Toast.LENGTH_LONG
-                                    ).show()
-                            );
+
+                            .addOnFailureListener(exception -> {
+
+                                Toast.makeText(
+                                        this,
+                                        "Failed to submit claim: "
+                                                + exception.getLocalizedMessage(),
+                                        Toast.LENGTH_LONG
+                                ).show();
+                            });
                 })
-                .addOnFailureListener(exception ->
-                        Toast.makeText(
-                                this,
-                                "Unable to check previous claims: "
-                                        + exception.getLocalizedMessage(),
-                                Toast.LENGTH_LONG
-                        ).show()
-                );
+
+                .addOnFailureListener(exception -> {
+
+                    Toast.makeText(
+                            this,
+                            "Unable to check previous claims: "
+                                    + exception.getLocalizedMessage(),
+                            Toast.LENGTH_LONG
+                    ).show();
+                });
     }
 
-    private String getReportOwnerUid(DocumentSnapshot report) {
+    private String getReportOwnerUid(
+            DocumentSnapshot report
+    ) {
+
         String ownerUid = report.getString("createdBy");
 
-        if (ownerUid == null || ownerUid.trim().isEmpty()) {
+        if (ownerUid == null
+                || ownerUid.trim().isEmpty()) {
+
             ownerUid = report.getString("reporterUid");
         }
 
-        return ownerUid == null ? "" : ownerUid.trim();
+        return ownerUid == null
+                ? ""
+                : ownerUid.trim();
     }
 
     // =========================================================
@@ -1769,12 +2267,15 @@ public class MainActivity extends AppCompatActivity {
             DocumentSnapshot claimDocument,
             String newStatus
     ) {
+
         if (!isAdmin()) {
+
             Toast.makeText(
                     this,
                     "Admin access only.",
                     Toast.LENGTH_SHORT
             ).show();
+
             return;
         }
 
@@ -1783,7 +2284,9 @@ public class MainActivity extends AppCompatActivity {
                 : "reject";
 
         new AlertDialog.Builder(this)
+
                 .setTitle("Confirm " + action + "?")
+
                 .setMessage(
                         "Are you sure you want to "
                                 + action
@@ -1791,30 +2294,50 @@ public class MainActivity extends AppCompatActivity {
                                 + getField(claimDocument, "itemName")
                                 + "?"
                 )
+
                 .setNegativeButton(
                         "Cancel",
                         (dialog, which) -> dialog.dismiss()
                 )
-                .setPositiveButton("Confirm", (dialog, which) -> {
-                    Map<String, Object> updates = new HashMap<>();
 
-                    updates.put("status", newStatus);
-                    updates.put("reviewedBy", currentUid);
-                    updates.put("reviewedAt", FieldValue.serverTimestamp());
-                    updates.put("updatedAt", FieldValue.serverTimestamp());
+                .setPositiveButton(
+                        "Confirm",
+                        (dialog, which) -> {
 
-                    if ("APPROVED".equals(newStatus)) {
-                        createApprovedClaimAndPickupSession(
-                                claimDocument,
-                                updates
-                        );
-                    } else {
-                        updateRejectedClaim(
-                                claimDocument,
-                                updates
-                        );
-                    }
-                })
+                            Map<String, Object> updates =
+                                    new HashMap<>();
+
+                            updates.put("status", newStatus);
+
+                            updates.put("reviewedBy", currentUid);
+
+                            updates.put(
+                                    "reviewedAt",
+                                    FieldValue.serverTimestamp()
+                            );
+
+                            updates.put(
+                                    "updatedAt",
+                                    FieldValue.serverTimestamp()
+                            );
+
+                            if ("APPROVED".equals(newStatus)) {
+
+                                createApprovedClaimAndPickupSession(
+                                        claimDocument,
+                                        updates
+                                );
+
+                            } else {
+
+                                updateRejectedClaim(
+                                        claimDocument,
+                                        updates
+                                );
+                            }
+                        }
+                )
+
                 .show();
     }
 
@@ -1822,17 +2345,20 @@ public class MainActivity extends AppCompatActivity {
             DocumentSnapshot claimDocument,
             Map<String, Object> claimUpdates
     ) {
+
         String claimantId = getRawString(
                 claimDocument,
                 "claimantId"
         );
 
         if (claimantId.isEmpty()) {
+
             Toast.makeText(
                     this,
                     "Claimant information is missing.",
                     Toast.LENGTH_LONG
             ).show();
+
             return;
         }
 
@@ -1840,23 +2366,38 @@ public class MainActivity extends AppCompatActivity {
                 .document()
                 .getId();
 
-        claimUpdates.put("pickupSessionId", sessionId);
+        claimUpdates.put(
+                "pickupSessionId",
+                sessionId
+        );
 
         Map<String, Object> pickupSession = new HashMap<>();
 
         pickupSession.put("status", "ACTIVE");
+
         pickupSession.put("ownerId", claimantId);
-        pickupSession.put("claimId", claimDocument.getId());
+
+        pickupSession.put(
+                "claimId",
+                claimDocument.getId()
+        );
+
         pickupSession.put(
                 "reportId",
                 getRawString(claimDocument, "reportId")
         );
+
         pickupSession.put(
                 "itemName",
                 getRawString(claimDocument, "itemName")
         );
+
         pickupSession.put("createdBy", currentUid);
-        pickupSession.put("createdAt", FieldValue.serverTimestamp());
+
+        pickupSession.put(
+                "createdAt",
+                FieldValue.serverTimestamp()
+        );
 
         WriteBatch batch = firestore.batch();
 
@@ -1873,7 +2414,9 @@ public class MainActivity extends AppCompatActivity {
         );
 
         batch.commit()
+
                 .addOnSuccessListener(unused -> {
+
                     Toast.makeText(
                             this,
                             "Claim approved and pickup QR generated successfully!",
@@ -1882,24 +2425,29 @@ public class MainActivity extends AppCompatActivity {
 
                     showDashboardPage("adminClaims");
                 })
-                .addOnFailureListener(exception ->
-                        Toast.makeText(
-                                this,
-                                "Failed to approve claim and create QR: "
-                                        + exception.getLocalizedMessage(),
-                                Toast.LENGTH_LONG
-                        ).show()
-                );
+
+                .addOnFailureListener(exception -> {
+
+                    Toast.makeText(
+                            this,
+                            "Failed to approve claim and create QR: "
+                                    + exception.getLocalizedMessage(),
+                            Toast.LENGTH_LONG
+                    ).show();
+                });
     }
 
     private void updateRejectedClaim(
             DocumentSnapshot claimDocument,
             Map<String, Object> updates
     ) {
+
         firestore.collection("claims")
                 .document(claimDocument.getId())
                 .update(updates)
+
                 .addOnSuccessListener(unused -> {
+
                     Toast.makeText(
                             this,
                             "Claim rejected successfully!",
@@ -1908,14 +2456,16 @@ public class MainActivity extends AppCompatActivity {
 
                     showDashboardPage("adminClaims");
                 })
-                .addOnFailureListener(exception ->
-                        Toast.makeText(
-                                this,
-                                "Failed to reject claim: "
-                                        + exception.getLocalizedMessage(),
-                                Toast.LENGTH_LONG
-                        ).show()
-                );
+
+                .addOnFailureListener(exception -> {
+
+                    Toast.makeText(
+                            this,
+                            "Failed to reject claim: "
+                                    + exception.getLocalizedMessage(),
+                            Toast.LENGTH_LONG
+                    ).show();
+                });
     }
 
     // =========================================================
@@ -1923,7 +2473,9 @@ public class MainActivity extends AppCompatActivity {
     // =========================================================
 
     private void showAdminQRPage() {
+
         if (!isAdmin()) {
+
             Toast.makeText(
                     this,
                     "Admin access only.",
@@ -1931,10 +2483,16 @@ public class MainActivity extends AppCompatActivity {
             ).show();
 
             showDashboardPage("home");
+
             return;
         }
 
-        addText("QR Pickup Verification", 25, NAVY, true);
+        addText(
+                "QR Pickup Verification",
+                25,
+                NAVY,
+                true
+        );
 
         addText(
                 "Scan the student's pickup QR code when the item is collected at the Security Post Collection Box.",
@@ -1951,10 +2509,19 @@ public class MainActivity extends AppCompatActivity {
         );
 
         addDashboardButton(scanButton);
-        scanButton.setOnClickListener(v -> startQrScanner());
+
+        scanButton.setOnClickListener(
+                v -> startQrScanner()
+        );
 
         addSpace(10);
-        addText("Handover History", 19, NAVY, true);
+
+        addText(
+                "Handover History",
+                19,
+                NAVY,
+                true
+        );
 
         TextView historyStatus = addText(
                 "Loading handover records...",
@@ -1969,30 +2536,43 @@ public class MainActivity extends AppCompatActivity {
         );
 
         refreshButton.setTextColor(NAVY);
+
         addDashboardButton(refreshButton);
 
         LinearLayout historyList = new LinearLayout(this);
+
         historyList.setOrientation(LinearLayout.VERTICAL);
+
         dashboardContent.addView(historyList);
 
         refreshButton.setOnClickListener(
-                v -> loadHandoverRecords(historyList, historyStatus)
+                v -> loadHandoverRecords(
+                        historyList,
+                        historyStatus
+                )
         );
 
-        loadHandoverRecords(historyList, historyStatus);
+        loadHandoverRecords(
+                historyList,
+                historyStatus
+        );
     }
 
     private void startQrScanner() {
+
         if (!isAdmin()) {
+
             Toast.makeText(
                     this,
                     "Admin access only.",
                     Toast.LENGTH_SHORT
             ).show();
+
             return;
         }
 
-        IntentIntegrator integrator = new IntentIntegrator(this);
+        IntentIntegrator integrator =
+                new IntentIntegrator(this);
 
         integrator.setDesiredBarcodeFormats(
                 IntentIntegrator.QR_CODE
@@ -2003,7 +2583,9 @@ public class MainActivity extends AppCompatActivity {
         );
 
         integrator.setBeepEnabled(true);
+
         integrator.setOrientationLocked(false);
+
         integrator.initiateScan();
     }
 
@@ -2013,36 +2595,51 @@ public class MainActivity extends AppCompatActivity {
             int resultCode,
             Intent data
     ) {
-        super.onActivityResult(requestCode, resultCode, data);
 
-        IntentResult result = IntentIntegrator.parseActivityResult(
+        super.onActivityResult(
                 requestCode,
                 resultCode,
                 data
         );
 
+        IntentResult result =
+                IntentIntegrator.parseActivityResult(
+                        requestCode,
+                        resultCode,
+                        data
+                );
+
         if (result != null) {
+
             String contents = result.getContents();
 
             if (contents == null) {
+
                 Toast.makeText(
                         this,
                         "QR scanning cancelled.",
                         Toast.LENGTH_SHORT
                 ).show();
+
             } else {
+
                 verifyScannedPickup(contents.trim());
             }
         }
     }
 
-    private void verifyScannedPickup(String qrContent) {
+    private void verifyScannedPickup(
+            String qrContent
+    ) {
+
         if (!isAdmin()) {
+
             Toast.makeText(
                     this,
                     "Admin access only.",
                     Toast.LENGTH_SHORT
             ).show();
+
             return;
         }
 
@@ -2054,6 +2651,7 @@ public class MainActivity extends AppCompatActivity {
                     "Invalid FINDORA pickup QR code.",
                     Toast.LENGTH_LONG
             ).show();
+
             return;
         }
 
@@ -2062,24 +2660,30 @@ public class MainActivity extends AppCompatActivity {
                 .trim();
 
         if (sessionId.isEmpty()) {
+
             Toast.makeText(
                     this,
                     "Invalid pickup session ID.",
                     Toast.LENGTH_LONG
             ).show();
+
             return;
         }
 
         firestore.collection("pickup_sessions")
                 .document(sessionId)
                 .get()
+
                 .addOnSuccessListener(session -> {
+
                     if (!session.exists()) {
+
                         Toast.makeText(
                                 this,
                                 "Pickup session does not exist.",
                                 Toast.LENGTH_LONG
                         ).show();
+
                         return;
                     }
 
@@ -2089,34 +2693,59 @@ public class MainActivity extends AppCompatActivity {
                     );
 
                     if (!"ACTIVE".equalsIgnoreCase(sessionStatus)) {
+
                         Toast.makeText(
                                 this,
                                 "This QR code has already been used or is inactive.",
                                 Toast.LENGTH_LONG
                         ).show();
+
                         return;
                     }
 
                     completePickupHandover(session);
                 })
-                .addOnFailureListener(exception ->
-                        Toast.makeText(
-                                this,
-                                "Unable to verify QR: "
-                                        + exception.getLocalizedMessage(),
-                                Toast.LENGTH_LONG
-                        ).show()
-                );
+
+                .addOnFailureListener(exception -> {
+
+                    Toast.makeText(
+                            this,
+                            "Unable to verify QR: "
+                                    + exception.getLocalizedMessage(),
+                            Toast.LENGTH_LONG
+                    ).show();
+                });
     }
 
+    // =====================================
+    // COMPLETE PICKUP HANDOVER
+    // =====================================
 
-    private void completePickupHandover(DocumentSnapshot session) {
+    private void completePickupHandover(
+            DocumentSnapshot session
+    ) {
 
         String sessionId = session.getId();
-        String ownerId = getRawString(session, "ownerId");
-        String claimId = getRawString(session, "claimId");
-        String reportId = getRawString(session, "reportId");
-        String itemName = getRawString(session, "itemName");
+
+        String ownerId = getRawString(
+                session,
+                "ownerId"
+        );
+
+        String claimId = getRawString(
+                session,
+                "claimId"
+        );
+
+        String reportId = getRawString(
+                session,
+                "reportId"
+        );
+
+        String itemName = getRawString(
+                session,
+                "itemName"
+        );
 
         if (ownerId.isEmpty()
                 || claimId.isEmpty()
@@ -2131,30 +2760,84 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        // Update pickup session
-        Map<String, Object> sessionUpdates = new HashMap<>();
+        // UPDATE PICKUP SESSION
+
+        Map<String, Object> sessionUpdates =
+                new HashMap<>();
+
         sessionUpdates.put("status", "USED");
-        sessionUpdates.put("usedAt", FieldValue.serverTimestamp());
-        sessionUpdates.put("verifiedBy", currentUid);
 
-        // Update report status
-        Map<String, Object> reportUpdates = new HashMap<>();
+        sessionUpdates.put(
+                "usedAt",
+                FieldValue.serverTimestamp()
+        );
+
+        sessionUpdates.put(
+                "verifiedBy",
+                currentUid
+        );
+
+        // UPDATE REPORT STATUS
+
+        Map<String, Object> reportUpdates =
+                new HashMap<>();
+
         reportUpdates.put("status", "COLLECTED");
-        reportUpdates.put("collectedAt", FieldValue.serverTimestamp());
-        reportUpdates.put("updatedAt", FieldValue.serverTimestamp());
 
-        // Create handover record
-        Map<String, Object> handoverRecord = new HashMap<>();
+        reportUpdates.put(
+                "collectedAt",
+                FieldValue.serverTimestamp()
+        );
+
+        reportUpdates.put(
+                "updatedAt",
+                FieldValue.serverTimestamp()
+        );
+
+        // CREATE HANDOVER RECORD
+
+        Map<String, Object> handoverRecord =
+                new HashMap<>();
+
         handoverRecord.put("adminId", currentUid);
-        handoverRecord.put("collectionPoint", "SECURITY_POST");
-        handoverRecord.put("sessionId", sessionId);
-        handoverRecord.put("ownerId", ownerId);
-        handoverRecord.put("claimId", claimId);
-        handoverRecord.put("reportId", reportId);
-        handoverRecord.put("itemName", itemName);
-        handoverRecord.put("createdAt", FieldValue.serverTimestamp());
 
-        // Execute all updates atomically
+        handoverRecord.put(
+                "collectionPoint",
+                "SECURITY_POST"
+        );
+
+        handoverRecord.put(
+                "sessionId",
+                sessionId
+        );
+
+        handoverRecord.put(
+                "ownerId",
+                ownerId
+        );
+
+        handoverRecord.put(
+                "claimId",
+                claimId
+        );
+
+        handoverRecord.put(
+                "reportId",
+                reportId
+        );
+
+        handoverRecord.put(
+                "itemName",
+                itemName
+        );
+
+        handoverRecord.put(
+                "createdAt",
+                FieldValue.serverTimestamp()
+        );
+
+        // EXECUTE ATOMIC BATCH
+
         WriteBatch batch = firestore.batch();
 
         batch.update(
@@ -2170,53 +2853,76 @@ public class MainActivity extends AppCompatActivity {
         );
 
         batch.set(
-                firestore.collection("handover_records").document(),
+                firestore.collection("handover_records")
+                        .document(),
                 handoverRecord
         );
 
         batch.commit()
+
                 .addOnSuccessListener(unused -> {
 
                     new AlertDialog.Builder(this)
+
                             .setTitle("Pickup Verified")
+
                             .setMessage(
                                     "Item: " + itemName
                                             + "\n\nThe item handover has been recorded successfully."
                             )
-                            .setPositiveButton("OK", (dialog, which) -> {
-                                dialog.dismiss();
-                                showDashboardPage("adminQR");
-                            })
+
+                            .setPositiveButton(
+                                    "OK",
+                                    (dialog, which) -> {
+
+                                        dialog.dismiss();
+
+                                        showDashboardPage("adminQR");
+                                    }
+                            )
+
                             .show();
                 })
-                .addOnFailureListener(exception ->
-                        Toast.makeText(
-                                this,
-                                "Pickup verification failed: "
-                                        + exception.getLocalizedMessage(),
-                                Toast.LENGTH_LONG
-                        ).show()
-                );
+
+                .addOnFailureListener(exception -> {
+
+                    Toast.makeText(
+                            this,
+                            "Pickup verification failed: "
+                                    + exception.getLocalizedMessage(),
+                            Toast.LENGTH_LONG
+                    ).show();
+                });
     }
+
+    // =========================================================
+    // HANDOVER HISTORY
+    // =========================================================
 
     private void loadHandoverRecords(
             LinearLayout historyList,
             TextView statusText
     ) {
+
         if (!isAdmin()) {
+
             statusText.setText("Admin access only.");
             return;
         }
 
         historyList.removeAllViews();
+
         statusText.setText("Loading handover records...");
 
         firestore.collection("handover_records")
                 .get()
+
                 .addOnSuccessListener(snapshot -> {
+
                     historyList.removeAllViews();
 
                     if (snapshot.isEmpty()) {
+
                         statusText.setText("No handover records yet.");
 
                         addTextTo(
@@ -2226,6 +2932,7 @@ public class MainActivity extends AppCompatActivity {
                                 GRAY,
                                 false
                         );
+
                         return;
                     }
 
@@ -2234,6 +2941,7 @@ public class MainActivity extends AppCompatActivity {
                     );
 
                     for (DocumentSnapshot record : snapshot.getDocuments()) {
+
                         LinearLayout card = createCard();
 
                         addTextTo(
@@ -2276,7 +2984,9 @@ public class MainActivity extends AppCompatActivity {
                         historyList.addView(card, params);
                     }
                 })
+
                 .addOnFailureListener(exception -> {
+
                     statusText.setText(
                             "Failed to load handover records."
                     );
@@ -2300,6 +3010,7 @@ public class MainActivity extends AppCompatActivity {
             DocumentSnapshot document,
             boolean showStatus
     ) {
+
         LinearLayout card = createCard();
 
         TextView title = createTextView(
@@ -2323,6 +3034,14 @@ public class MainActivity extends AppCompatActivity {
                 getField(document, "category")
         );
 
+        // NEW: ITEM CONDITION
+
+        addDetailLine(
+                card,
+                "Item Condition",
+                getItemConditionDisplay(document)
+        );
+
         addDetailLine(
                 card,
                 "Description",
@@ -2342,10 +3061,13 @@ public class MainActivity extends AppCompatActivity {
         );
 
         if (showStatus) {
+
             addDetailLine(
                     card,
                     "Status",
-                    formatStatus(getField(document, "status"))
+                    formatStatus(
+                            getField(document, "status")
+                    )
             );
         }
 
@@ -2358,6 +3080,7 @@ public class MainActivity extends AppCompatActivity {
             String ownerUid = getReportOwnerUid(document);
 
             if (!ownerUid.equals(currentUid)) {
+
                 Button claimButton = createButton(
                         "Claim This Item",
                         GOLD
@@ -2375,7 +3098,9 @@ public class MainActivity extends AppCompatActivity {
                 claimButton.setOnClickListener(
                         v -> confirmAndSubmitClaim(document)
                 );
+
             } else {
+
                 addDetailLine(
                         card,
                         "Notice",
@@ -2392,13 +3117,76 @@ public class MainActivity extends AppCompatActivity {
         container.addView(card, params);
     }
 
+    // =========================================================
+    // ITEM CONDITION DISPLAY
+    // =========================================================
+
+    private String getItemConditionDisplay(
+            DocumentSnapshot document
+    ) {
+
+        String label = getRawString(
+                document,
+                "itemConditionLabel"
+        );
+
+        // Use the saved label when available.
+
+        if (!label.isEmpty()) {
+            return label;
+        }
+
+        // Fallback to the numeric condition value.
+
+        Object value = document.get("itemCondition");
+
+        if (value instanceof Number) {
+
+            int condition = ((Number) value).intValue();
+
+            switch (condition) {
+
+                case 0:
+                    return "Unknown";
+
+                case 1:
+                    return "Poor";
+
+                case 2:
+                    return "Fair";
+
+                case 3:
+                    return "Good";
+
+                case 4:
+                    return "Very Good";
+
+                case 5:
+                    return "Excellent";
+
+                default:
+                    return "Unknown";
+            }
+        }
+
+        // Compatibility with older reports.
+
+        return "Not specified";
+    }
+
+    // =========================================================
+    // REPORT STATUS FORMAT
+    // =========================================================
+
     private String formatStatus(String status) {
+
         if (status == null || status.equals("-")) {
             return "UNKNOWN";
         }
 
         if (status.equalsIgnoreCase("pending")
                 || status.equalsIgnoreCase("pending_review")) {
+
             return "PENDING REVIEW";
         }
 
@@ -2410,6 +3198,7 @@ public class MainActivity extends AppCompatActivity {
     // =========================================================
 
     private void showProfilePage() {
+
         addText("My Profile", 25, NAVY, true);
 
         addText(
@@ -2441,14 +3230,47 @@ public class MainActivity extends AppCompatActivity {
                 currentRole.toUpperCase()
         );
 
+        FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
+        if (currentUser != null) {
+            firestore.collection("users")
+                    .document(currentUser.getUid())
+                    .get()
+                    .addOnSuccessListener(document -> {
+                        if (document.exists()) {
+                            String pref = document.getString("preferredUpdateType");
+                            Long sens = document.getLong("matchAlertSensitivity");
+                            if (pref != null && !pref.trim().isEmpty()) {
+                                addDetailLine(
+                                        profileCard,
+                                        "Update Preference",
+                                        pref.trim()
+                                );
+                            }
+                            if (sens != null) {
+                                addDetailLine(
+                                        profileCard,
+                                        "Match Sensitivity",
+                                        sens + "%"
+                                );
+                            }
+                        }
+                    });
+        }
+
         dashboardContent.addView(profileCard);
 
         addSpace(25);
 
-        Button logoutButton = createButton("Logout", RED);
+        Button logoutButton = createButton(
+                "Logout",
+                RED
+        );
+
         addDashboardButton(logoutButton);
 
-        logoutButton.setOnClickListener(v -> logout());
+        logoutButton.setOnClickListener(
+                v -> logout()
+        );
     }
 
     // =========================================================
@@ -2456,6 +3278,7 @@ public class MainActivity extends AppCompatActivity {
     // =========================================================
 
     private void openReportForm(String reportType) {
+
         Intent intent = new Intent(
                 MainActivity.this,
                 ReportActivity.class
@@ -2470,12 +3293,15 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void openAdminReview() {
+
         if (!isAdmin()) {
+
             Toast.makeText(
                     this,
                     "Admin access only.",
                     Toast.LENGTH_SHORT
             ).show();
+
             return;
         }
 
@@ -2492,24 +3318,39 @@ public class MainActivity extends AppCompatActivity {
     // =========================================================
 
     private LinearLayout createBottomNavigation() {
+
         LinearLayout nav = new LinearLayout(this);
 
         nav.setOrientation(LinearLayout.HORIZONTAL);
+
         nav.setGravity(Gravity.CENTER);
+
         nav.setBackgroundColor(Color.WHITE);
+
         nav.setElevation(dp(8));
 
         if (isAdmin()) {
+
             addNavItem(nav, "Home", "home");
+
             addNavItem(nav, "Reports", "adminReports");
+
             addNavItem(nav, "Claims", "adminClaims");
+
             addNavItem(nav, "Pickup", "adminQR");
+
             addNavItem(nav, "Profile", "profile");
+
         } else {
+
             addNavItem(nav, "Home", "home");
+
             addNavItem(nav, "Browse", "browse");
+
             addNavItem(nav, "My Reports", "reports");
+
             addNavItem(nav, "Claims", "myClaims");
+
             addNavItem(nav, "Profile", "profile");
         }
 
@@ -2521,15 +3362,21 @@ public class MainActivity extends AppCompatActivity {
             String label,
             String page
     ) {
+
         TextView item = new TextView(this);
 
         item.setText(label);
+
         item.setTextSize(10);
+
         item.setGravity(Gravity.CENTER);
+
         item.setTypeface(null, Typeface.BOLD);
 
         item.setTextColor(
-                page.equals(currentPage) ? GOLD : NAVY
+                page.equals(currentPage)
+                        ? GOLD
+                        : NAVY
         );
 
         item.setPadding(
@@ -2549,9 +3396,13 @@ public class MainActivity extends AppCompatActivity {
         );
 
         item.setOnClickListener(v -> {
+
             if ("adminReports".equals(page)) {
+
                 openAdminReview();
+
             } else {
+
                 showDashboardPage(page);
             }
         });
@@ -2566,6 +3417,7 @@ public class MainActivity extends AppCompatActivity {
             String description,
             Runnable action
     ) {
+
         LinearLayout card = createCard();
 
         TextView heading = createTextView(
@@ -2582,9 +3434,15 @@ public class MainActivity extends AppCompatActivity {
                 false
         );
 
-        detail.setPadding(0, dp(7), 0, 0);
+        detail.setPadding(
+                0,
+                dp(7),
+                0,
+                0
+        );
 
         card.addView(heading);
+
         card.addView(detail);
 
         LinearLayout.LayoutParams params =
@@ -2595,9 +3453,14 @@ public class MainActivity extends AppCompatActivity {
         dashboardContent.addView(card, params);
 
         if (action != null) {
+
             card.setClickable(true);
+
             card.setFocusable(true);
-            card.setOnClickListener(v -> action.run());
+
+            card.setOnClickListener(
+                    v -> action.run()
+            );
         }
     }
 
@@ -2606,6 +3469,7 @@ public class MainActivity extends AppCompatActivity {
     // =========================================================
 
     private LinearLayout createCard() {
+
         LinearLayout card = new LinearLayout(this);
 
         card.setOrientation(LinearLayout.VERTICAL);
@@ -2632,14 +3496,21 @@ public class MainActivity extends AppCompatActivity {
             int color,
             boolean bold
     ) {
+
         TextView view = new TextView(this);
 
         view.setText(text);
+
         view.setTextSize(size);
+
         view.setTextColor(color);
 
         if (bold) {
-            view.setTypeface(null, Typeface.BOLD);
+
+            view.setTypeface(
+                    null,
+                    Typeface.BOLD
+            );
         }
 
         return view;
@@ -2651,6 +3522,7 @@ public class MainActivity extends AppCompatActivity {
             int color,
             boolean bold
     ) {
+
         TextView view = createTextView(
                 text,
                 size,
@@ -2670,6 +3542,7 @@ public class MainActivity extends AppCompatActivity {
             int color,
             boolean bold
     ) {
+
         container.addView(
                 createTextView(
                         text,
@@ -2685,6 +3558,7 @@ public class MainActivity extends AppCompatActivity {
             String label,
             String value
     ) {
+
         TextView detail = createTextView(
                 label + ": " + value,
                 13,
@@ -2701,6 +3575,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void addSpace(int height) {
+
         View space = new View(this);
 
         dashboardContent.addView(
@@ -2716,6 +3591,7 @@ public class MainActivity extends AppCompatActivity {
             LinearLayout container,
             int height
     ) {
+
         View space = new View(this);
 
         container.addView(
@@ -2728,6 +3604,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void addDashboardButton(Button button) {
+
         LinearLayout.LayoutParams params =
                 new LinearLayout.LayoutParams(
                         -1,
@@ -2735,24 +3612,37 @@ public class MainActivity extends AppCompatActivity {
                 );
 
         params.topMargin = dp(12);
+
         params.bottomMargin = dp(15);
 
-        dashboardContent.addView(button, params);
+        dashboardContent.addView(
+                button,
+                params
+        );
     }
 
     private Button createButton(
             String text,
             int color
     ) {
+
         Button button = new Button(this);
 
         button.setText(text);
+
         button.setTextColor(
-                color == GOLD ? NAVY : Color.WHITE
+                color == GOLD
+                        ? NAVY
+                        : Color.WHITE
         );
 
         button.setTextSize(14);
-        button.setTypeface(null, Typeface.BOLD);
+
+        button.setTypeface(
+                null,
+                Typeface.BOLD
+        );
+
         button.setAllCaps(false);
 
         button.setBackground(
@@ -2766,9 +3656,12 @@ public class MainActivity extends AppCompatActivity {
             int color,
             int radius
     ) {
-        GradientDrawable background = new GradientDrawable();
+
+        GradientDrawable background =
+                new GradientDrawable();
 
         background.setColor(color);
+
         background.setCornerRadius(dp(radius));
 
         return background;
@@ -2782,6 +3675,7 @@ public class MainActivity extends AppCompatActivity {
             DocumentSnapshot document,
             String field
     ) {
+
         Object value = document.get(field);
 
         if (value == null) {
@@ -2790,13 +3684,16 @@ public class MainActivity extends AppCompatActivity {
 
         String result = String.valueOf(value);
 
-        return result.trim().isEmpty() ? "-" : result;
+        return result.trim().isEmpty()
+                ? "-"
+                : result;
     }
 
     private String getRawString(
             DocumentSnapshot document,
             String field
     ) {
+
         Object value = document.get(field);
 
         if (value == null) {
@@ -2807,6 +3704,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private int dp(int value) {
+
         return (int) (
                 value * getResources()
                         .getDisplayMetrics()
@@ -2819,6 +3717,7 @@ public class MainActivity extends AppCompatActivity {
     // =========================================================
 
     private void logout() {
+
         authManager.logout();
 
         currentUid = "";

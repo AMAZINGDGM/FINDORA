@@ -1,0 +1,139 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =====================================
+    // HELPER FUNCTIONS
+    // =====================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isUser(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && getUserData().role == 'admin';
+    }
+
+    // =====================================
+    // USERS COLLECTION
+    // =====================================
+
+    match /users/{userId} {
+      // Students can read their own profile; Admins can read all profiles
+      allow read: if isUser(userId) || isAdmin();
+
+      // Student registration: can only create their own user document, role must be 'student'
+      allow create: if isUser(userId)
+                    && request.resource.data.role == 'student'
+                    && request.resource.data.uid == userId;
+
+      // Users can update their profile but CANNOT change their account role
+      allow update: if (isUser(userId) && request.resource.data.role == resource.data.role)
+                    || isAdmin();
+
+      // Deletion denied for regular users
+      allow delete: if isAdmin();
+    }
+
+    // =====================================
+    // REPORTS COLLECTION
+    // =====================================
+
+    match /reports/{reportId} {
+      // Admins can read all reports.
+      // Students can read published reports OR reports they created.
+      allow read: if isAdmin()
+                  || (isAuthenticated() && (
+                      resource.data.status == 'PUBLISHED'
+                      || resource.data.createdBy == request.auth.uid
+                      || resource.data.reporterUid == request.auth.uid
+                     ));
+
+      // Students can submit reports under their own UID with status 'PENDING_REVIEW'
+      allow create: if isAuthenticated()
+                    && (request.resource.data.createdBy == request.auth.uid
+                        || request.resource.data.reporterUid == request.auth.uid)
+                    && request.resource.data.status == 'PENDING_REVIEW';
+
+      // Only Admins can update reports (e.g. review/approve/reject or mark as collected)
+      allow update: if isAdmin();
+
+      // Only Admins can delete reports
+      allow delete: if isAdmin();
+    }
+
+    // =====================================
+    // CLAIMS COLLECTION
+    // =====================================
+
+    match /claims/{claimId} {
+      // Admins can read all claims; Students can read their own claims
+      allow read: if isAdmin()
+                  || (isAuthenticated() && resource.data.claimantId == request.auth.uid);
+
+      // Students can submit claims for published FOUND items they did not report
+      allow create: if isAuthenticated()
+                    && request.resource.data.claimantId == request.auth.uid
+                    && request.resource.data.status == 'PENDING_REVIEW'
+                    && request.resource.data.claimantId != request.resource.data.reportOwnerId
+                    && request.resource.data.claimantId != get(/databases/$(database)/documents/reports/$(request.resource.data.reportId)).data.createdBy
+                    && request.resource.data.claimantId != get(/databases/$(database)/documents/reports/$(request.resource.data.reportId)).data.reporterUid
+                    && get(/databases/$(database)/documents/reports/$(request.resource.data.reportId)).data.reportType == 'FOUND'
+                    && get(/databases/$(database)/documents/reports/$(request.resource.data.reportId)).data.status == 'PUBLISHED';
+
+      // Only Admins can update claims (approve/reject/link pickup session)
+      allow update: if isAdmin();
+
+      // Deletion denied
+      allow delete: if false;
+    }
+
+    // =====================================
+    // PICKUP SESSIONS COLLECTION
+    // =====================================
+
+    match /pickup_sessions/{sessionId} {
+      // Admins can read all sessions; Authorized student can read their session
+      allow read: if isAdmin()
+                  || (isAuthenticated() && resource.data.ownerId == request.auth.uid);
+
+      // Only Admins can create or update pickup sessions (when approving claims / scanning QR)
+      allow create, update: if isAdmin();
+
+      // Deletion denied
+      allow delete: if false;
+    }
+
+    // =====================================
+    // HANDOVER RECORDS COLLECTION
+    // =====================================
+
+    match /handover_records/{recordId} {
+      // Admins can read all handover records; Owners can read theirs
+      allow read: if isAdmin()
+                  || (isAuthenticated() && resource.data.ownerId == request.auth.uid);
+
+      // Only Admins can create handover records upon successful QR verification
+      allow create: if isAdmin();
+
+      // Handover records cannot be modified or deleted
+      allow update, delete: if false;
+    }
+
+    // =====================================
+    // DENY ALL OTHER COLLECTIONS
+    // =====================================
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

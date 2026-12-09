@@ -3,10 +3,11 @@ package com.example.findora;
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
-import com.google.firebase.firestore.DocumentSnapshot;
 
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 public class AuthManager {
@@ -19,8 +20,12 @@ public class AuthManager {
         firestore = FirebaseFirestore.getInstance();
     }
 
-    // Callback for authentication results
+    // ==========================================
+    // AUTHENTICATION CALLBACK
+    // ==========================================
+
     public interface AuthCallback {
+
         void onSuccess(
                 String uid,
                 String fullName,
@@ -31,9 +36,9 @@ public class AuthManager {
         void onFailure(String errorMessage);
     }
 
-    // ==============================
-    // STUDENT REGISTRATION
-    // ==============================
+    // ==========================================
+    // STUDENT REGISTRATION (COMPATIBILITY)
+    // ==========================================
 
     public void register(
             String fullName,
@@ -41,6 +46,35 @@ public class AuthManager {
             String password,
             AuthCallback callback
     ) {
+
+        register(
+                fullName,
+                email,
+                password,
+                "All Updates",
+                50,
+                true,
+                callback
+        );
+    }
+
+    // ==========================================
+    // STUDENT REGISTRATION WITH PREFERENCES
+    // ==========================================
+
+    public void register(
+            String fullName,
+            String email,
+            String password,
+            String preferredUpdateType,
+            int matchAlertSensitivity,
+            boolean termsAccepted,
+            AuthCallback callback
+    ) {
+
+        if (callback == null) {
+            return;
+        }
 
         if (fullName == null || fullName.trim().isEmpty()
                 || email == null || email.trim().isEmpty()
@@ -52,8 +86,19 @@ public class AuthManager {
             return;
         }
 
+        if (!termsAccepted) {
+            callback.onFailure(
+                    "You must agree to the Terms and Conditions to register."
+            );
+            return;
+        }
+
         String cleanName = fullName.trim();
-        String cleanEmail = email.trim().toLowerCase();
+        String cleanEmail = email.trim().toLowerCase(Locale.ROOT);
+        String cleanPreference = (preferredUpdateType == null || preferredUpdateType.trim().isEmpty())
+                ? "All Updates"
+                : preferredUpdateType.trim();
+        int cleanSensitivity = Math.max(0, Math.min(100, matchAlertSensitivity));
 
         firebaseAuth.createUserWithEmailAndPassword(
                 cleanEmail,
@@ -61,20 +106,27 @@ public class AuthManager {
         ).addOnCompleteListener(task -> {
 
             if (!task.isSuccessful()) {
+
                 callback.onFailure(
-                        task.getException() != null
-                                ? task.getException().getMessage()
-                                : "Registration failed."
+                        getErrorMessage(
+                                task.getException(),
+                                "Registration failed."
+                        )
                 );
+
                 return;
             }
 
             FirebaseUser user = firebaseAuth.getCurrentUser();
 
             if (user == null) {
+
+                firebaseAuth.signOut();
+
                 callback.onFailure(
-                        "Unable to retrieve user information."
+                        "Unable to retrieve newly created user information."
                 );
+
                 return;
             }
 
@@ -89,9 +141,20 @@ public class AuthManager {
             // Public registration always creates a Student account.
             userProfile.put("role", "student");
 
+            // User preferences
+            userProfile.put("preferredUpdateType", cleanPreference);
+            userProfile.put("matchAlertSensitivity", cleanSensitivity);
+            userProfile.put("termsAccepted", true);
+            userProfile.put("termsAcceptedAt", FieldValue.serverTimestamp());
+            userProfile.put("preferencesUpdatedAt", FieldValue.serverTimestamp());
+
+            userProfile.put("createdAt", FieldValue.serverTimestamp());
+            userProfile.put("updatedAt", FieldValue.serverTimestamp());
+
             firestore.collection("users")
                     .document(uid)
                     .set(userProfile)
+
                     .addOnSuccessListener(unused -> {
 
                         callback.onSuccess(
@@ -102,23 +165,50 @@ public class AuthManager {
                         );
 
                     })
+
                     .addOnFailureListener(error -> {
 
-                        firebaseAuth.signOut();
+                        // Attempt to remove the incomplete
+                        // Firebase Authentication account.
 
-                        callback.onFailure(
-                                "Account created, but profile could not be saved. "
-                                        + error.getMessage()
-                        );
+                        user.delete().addOnCompleteListener(deleteTask -> {
+
+                            firebaseAuth.signOut();
+
+                            String message =
+                                    "Account profile could not be saved: "
+                                            + getErrorMessage(
+                                            error,
+                                            "Unknown Firestore error."
+                                    );
+
+                            if (deleteTask.isSuccessful()) {
+
+                                message +=
+                                        " The incomplete account was removed. "
+                                                + "Please try registering again.";
+
+                            } else {
+
+                                message +=
+                                        " Automatic account cleanup failed. "
+                                                + "Please contact the administrator "
+                                                + "before registering again with this email.";
+
+                            }
+
+                            callback.onFailure(message);
+
+                        });
 
                     });
 
         });
     }
 
-    // ==============================
+    // ==========================================
     // USER LOGIN
-    // ==============================
+    // ==========================================
 
     public void login(
             String email,
@@ -126,16 +216,21 @@ public class AuthManager {
             AuthCallback callback
     ) {
 
+        if (callback == null) {
+            return;
+        }
+
         if (email == null || email.trim().isEmpty()
                 || password == null || password.isEmpty()) {
 
             callback.onFailure(
                     "Please enter your email and password."
             );
+
             return;
         }
 
-        String cleanEmail = email.trim().toLowerCase();
+        String cleanEmail = email.trim().toLowerCase(Locale.ROOT);
 
         firebaseAuth.signInWithEmailAndPassword(
                 cleanEmail,
@@ -143,20 +238,27 @@ public class AuthManager {
         ).addOnCompleteListener(task -> {
 
             if (!task.isSuccessful()) {
+
                 callback.onFailure(
-                        task.getException() != null
-                                ? task.getException().getMessage()
-                                : "Login failed."
+                        getErrorMessage(
+                                task.getException(),
+                                "Login failed."
+                        )
                 );
+
                 return;
             }
 
             FirebaseUser user = firebaseAuth.getCurrentUser();
 
             if (user == null) {
+
+                firebaseAuth.signOut();
+
                 callback.onFailure(
                         "Unable to retrieve user information."
                 );
+
                 return;
             }
 
@@ -165,6 +267,7 @@ public class AuthManager {
             firestore.collection("users")
                     .document(uid)
                     .get()
+
                     .addOnSuccessListener(document -> {
 
                         if (!document.exists()) {
@@ -174,6 +277,7 @@ public class AuthManager {
                             callback.onFailure(
                                     "User profile not found in Firestore."
                             );
+
                             return;
                         }
 
@@ -186,6 +290,8 @@ public class AuthManager {
                         String role =
                                 document.getString("role");
 
+                        // Validate account role.
+
                         if (role == null
                                 || (!role.equalsIgnoreCase("admin")
                                 && !role.equalsIgnoreCase("student"))) {
@@ -195,6 +301,7 @@ public class AuthManager {
                             callback.onFailure(
                                     "Invalid user role."
                             );
+
                             return;
                         }
 
@@ -206,21 +313,29 @@ public class AuthManager {
                             storedEmail = user.getEmail();
                         }
 
+                        if (storedEmail == null) {
+                            storedEmail = cleanEmail;
+                        }
+
                         callback.onSuccess(
                                 uid,
                                 fullName,
                                 storedEmail,
-                                role.toLowerCase()
+                                role.toLowerCase(Locale.ROOT)
                         );
 
                     })
+
                     .addOnFailureListener(error -> {
 
                         firebaseAuth.signOut();
 
                         callback.onFailure(
                                 "Unable to load user profile: "
-                                        + error.getMessage()
+                                        + getErrorMessage(
+                                        error,
+                                        "Unknown Firestore error."
+                                )
                         );
 
                     });
@@ -228,25 +343,25 @@ public class AuthManager {
         });
     }
 
-    // ==============================
+    // ==========================================
     // LOGOUT
-    // ==============================
+    // ==========================================
 
     public void logout() {
         firebaseAuth.signOut();
     }
 
-    // ==============================
+    // ==========================================
     // CHECK LOGIN STATUS
-    // ==============================
+    // ==========================================
 
     public boolean isLoggedIn() {
         return firebaseAuth.getCurrentUser() != null;
     }
 
-    // ==============================
+    // ==========================================
     // GET CURRENT USER ID
-    // ==============================
+    // ==========================================
 
     public String getCurrentUserId() {
 
@@ -257,6 +372,24 @@ public class AuthManager {
         }
 
         return null;
+    }
+
+    // ==========================================
+    // ERROR MESSAGE HANDLER
+    // ==========================================
+
+    private String getErrorMessage(
+            Exception exception,
+            String fallback
+    ) {
+
+        if (exception != null
+                && exception.getLocalizedMessage() != null) {
+
+            return exception.getLocalizedMessage();
+        }
+
+        return fallback;
     }
 
 }

@@ -48,6 +48,8 @@ public class ReportManager {
             ReportCallback callback
     ) {
 
+        // Default condition: Unknown (0)
+
         submitReport(
                 reportType,
                 itemName,
@@ -56,7 +58,7 @@ public class ReportManager {
                 location,
                 incidentDate,
                 reporterName,
-                3,
+                0,
                 callback
         );
     }
@@ -108,7 +110,8 @@ public class ReportManager {
         String type = reportType.trim()
                 .toUpperCase(Locale.US);
 
-        if (!type.equals("LOST") && !type.equals("FOUND")) {
+        if (!type.equals("LOST")
+                && !type.equals("FOUND")) {
 
             callback.onFailure(
                     "Invalid report type."
@@ -132,12 +135,21 @@ public class ReportManager {
             return;
         }
 
-        // VALIDATE ITEM CONDITION
-
-        if (itemCondition < 1 || itemCondition > 5) {
+        if (!incidentDate.trim().matches("\\d{4}-\\d{2}-\\d{2}")) {
 
             callback.onFailure(
-                    "Item condition must be between 1 and 5."
+                    "Use YYYY-MM-DD date format."
+            );
+
+            return;
+        }
+
+        // VALIDATE ITEM CONDITION
+
+        if (itemCondition < 0 || itemCondition > 5) {
+
+            callback.onFailure(
+                    "Item condition must be between 0 and 5."
             );
 
             return;
@@ -250,6 +262,9 @@ public class ReportManager {
 
         switch (condition) {
 
+            case 0:
+                return "Unknown";
+
             case 1:
                 return "Poor";
 
@@ -266,7 +281,7 @@ public class ReportManager {
                 return "Excellent";
 
             default:
-                return "Good";
+                return "Unknown";
         }
     }
 

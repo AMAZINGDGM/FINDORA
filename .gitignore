@@ -13,3 +13,9 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+repomix-output.xml
+.idea/
+
+repomix-output.xml
+.idea/

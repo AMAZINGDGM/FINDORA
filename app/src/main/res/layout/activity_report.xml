@@ -1,187 +1,265 @@
-
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F4F5F8"
-    android:fillViewport="true">
+    android:background="@color/fd_background"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical">
+
+    <!-- Header -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_header_brand"
+        android:orientation="vertical"
+        android:paddingStart="20dp"
+        android:paddingTop="24dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="32dp">
+
+        <TextView
+            android:id="@+id/reportTitle"
+            style="@style/Findora.Text.H1.OnDark"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Report Lost Item" />
+
+        <TextView
+            style="@style/Findora.Text.Body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Provide accurate information about the item."
+            android:textColor="@color/fd_text_on_header_muted" />
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:overScrollMode="ifContentScrolls"
+        android:paddingTop="16dp"
+        android:paddingBottom="16dp">
+
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintWidth_max="@dimen/fd_content_max_width">
+
+                <!-- ===== Card 1: Item details ===== -->
+                <LinearLayout
+                    style="@style/Findora.Card"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/Findora.Text.Title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Item details" />
+
+                    <TextView
+                        style="@style/Findora.Text.Label"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:layout_marginBottom="8dp"
+                        android:text="Item Name" />
+
+                    <EditText
+                        android:id="@+id/itemNameInput"
+                        style="@style/Findora.Field"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:hint="Enter item name"
+                        android:imeOptions="actionNext"
+                        android:inputType="textCapSentences" />
+
+                    <TextView
+                        style="@style/Findora.Text.Label"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:layout_marginBottom="8dp"
+                        android:text="Category" />
+
+                    <EditText
+                        android:id="@+id/categoryInput"
+                        style="@style/Findora.Field"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:hint="e.g. Electronics, Accessories, Documents"
+                        android:imeOptions="actionNext"
+                        android:inputType="textCapSentences" />
+
+                    <TextView
+                        style="@style/Findora.Text.Label"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:layout_marginBottom="8dp"
+                        android:text="Description" />
+
+                    <EditText
+                        android:id="@+id/descriptionInput"
+                        style="@style/Findora.Field.Multiline"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:hint="Describe the item's appearance and details"
+                        android:inputType="textCapSentences|textMultiLine" />
+
+                    <TextView
+                        style="@style/Findora.Text.Label"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:layout_marginBottom="8dp"
+                        android:text="Item Condition" />
+
+                    <Spinner
+                        android:id="@+id/itemConditionSpinner"
+                        style="@style/Findora.Spinner"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+
+                    <TextView
+                        style="@style/Findora.Text.Caption"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="Select Unknown if the item's condition is not known." />
+                </LinearLayout>
+
+                <!-- ===== Card 2: Where and when ===== -->
+                <LinearLayout
+                    style="@style/Findora.Card"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/Findora.Text.Title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Where &amp; when" />
+
+                    <TextView
+                        style="@style/Findora.Text.Label"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:layout_marginBottom="8dp"
+                        android:text="Location" />
+
+                    <EditText
+                        android:id="@+id/locationInput"
+                        style="@style/Findora.Field"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:drawableStart="@drawable/ic_pin"
+                        android:drawablePadding="12dp"
+                        android:drawableTint="@color/fd_text_secondary"
+                        android:hint="Where was it lost or found?"
+                        android:imeOptions="actionNext"
+                        android:inputType="textCapSentences" />
+
+                    <!-- NEW (hidden until maps are wired in Java) -->
+                    <Button
+                        android:id="@+id/pickLocationButton"
+                        style="@style/Findora.Button.Secondary.Compact"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:drawableStart="@drawable/ic_map"
+                        android:drawablePadding="8dp"
+                        android:drawableTint="@color/fd_navy"
+                        android:text="Pin on map"
+                        android:visibility="gone" />
+
+                    <TextView
+                        style="@style/Findora.Text.Label"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:layout_marginBottom="8dp"
+                        android:text="Date" />
+
+                    <EditText
+                        android:id="@+id/incidentDateInput"
+                        style="@style/Findora.Field"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:drawableStart="@drawable/ic_calendar"
+                        android:drawablePadding="12dp"
+                        android:drawableTint="@color/fd_text_secondary"
+                        android:hint="YYYY-MM-DD"
+                        android:imeOptions="actionDone"
+                        android:inputType="date" />
+
+                    <TextView
+                        style="@style/Findora.Text.Caption"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="Use the format YYYY-MM-DD, for example 2026-12-09." />
+                </LinearLayout>
+
+                <TextView
+                    style="@style/Findora.Text.Caption"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:paddingTop="20dp"
+                    android:text="FINDORA © 2026" />
+            </LinearLayout>
+        </androidx.constraintlayout.widget.ConstraintLayout>
+    </ScrollView>
+
+    <!-- Sticky action bar -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/fd_border" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="24dp">
+        android:background="@color/fd_surface"
+        android:orientation="horizontal"
+        android:paddingStart="20dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="12dp">
 
-        <TextView
-            android:id="@+id/reportTitle"
-            android:layout_width="match_parent"
+        <Button
+            android:id="@+id/cancelReportButton"
+            style="@style/Findora.Button.Secondary"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:text="Report Lost Item"
-            android:textColor="#142039"
-            android:textSize="26sp"
-            android:textStyle="bold" />
+            android:layout_weight="1"
+            android:text="Cancel" />
 
-        <TextView
-            android:layout_width="match_parent"
+        <Button
+            android:id="@+id/submitReportButton"
+            style="@style/Findora.Button.Primary"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="24dp"
-            android:text="Provide accurate information about the item."
-            android:textColor="#666666"
-            android:textSize="14sp" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:background="#FFFFFF"
-            android:padding="20dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Item Name"
-                android:textColor="#142039"
-                android:textStyle="bold"
-                android:textSize="14sp" />
-
-            <EditText
-                android:id="@+id/itemNameInput"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:hint="Enter item name"
-                android:inputType="textCapSentences"
-                android:minHeight="50dp" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Category"
-                android:textColor="#142039"
-                android:textStyle="bold"
-                android:layout_marginTop="16dp" />
-
-            <Spinner
-                android:id="@+id/categorySpinner"
-                android:layout_width="match_parent"
-                android:layout_height="50dp"
-                android:spinnerMode="dropdown" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Description"
-                android:textColor="#142039"
-                android:textStyle="bold"
-                android:layout_marginTop="16dp" />
-
-            <EditText
-                android:id="@+id/descriptionInput"
-                android:layout_width="match_parent"
-                android:layout_height="110dp"
-                android:gravity="top"
-                android:hint="Describe the item's appearance and details"
-                android:inputType="textCapSentences|textMultiLine"
-                android:padding="12dp" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Location"
-                android:textColor="#142039"
-                android:textStyle="bold"
-                android:layout_marginTop="16dp" />
-
-            <EditText
-                android:id="@+id/locationInput"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:hint="Where was it lost or found?"
-                android:inputType="textCapSentences"
-                android:minHeight="50dp" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Date"
-                android:textColor="#142039"
-                android:textStyle="bold"
-                android:layout_marginTop="16dp" />
-
-            <EditText
-                android:id="@+id/incidentDateInput"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:hint="YYYY-MM-DD"
-                android:inputType="date"
-                android:minHeight="50dp" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Item Condition"
-                android:textColor="#142039"
-                android:textStyle="bold"
-                android:layout_marginTop="20dp" />
-
-            <SeekBar
-                android:id="@+id/itemConditionSeekBar"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:max="4"
-                android:progress="2"
-                android:progressTint="#C6A45C"
-                android:thumbTint="#142039" />
-
-            <TextView
-                android:id="@+id/itemConditionValue"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Good (3/5)"
-                android:textColor="#666666"
-                android:textSize="13sp" />
-
-            <CheckBox
-                android:id="@+id/confirmDetailsCheckBox"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:buttonTint="#142039"
-                android:text="I confirm that the information provided is accurate."
-                android:textColor="#142039"
-                android:textSize="13sp" />
-
-            <Button
-                android:id="@+id/submitReportButton"
-                android:layout_width="match_parent"
-                android:layout_height="55dp"
-                android:layout_marginTop="24dp"
-                android:text="Submit Report"
-                android:textColor="#FFFFFF"
-                android:textStyle="bold"
-                android:backgroundTint="#142039" />
-
-            <Button
-                android:id="@+id/cancelReportButton"
-                android:layout_width="match_parent"
-                android:layout_height="55dp"
-                android:layout_marginTop="10dp"
-                android:text="Cancel"
-                android:textColor="#142039"
-                android:backgroundTint="#C6A45C" />
-
-        </LinearLayout>
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:layout_marginTop="30dp"
-            android:layout_marginBottom="20dp"
-            android:text="FINDORA © 2026"
-            android:textColor="#888888"
-            android:textSize="12sp" />
-
+            android:layout_marginStart="12dp"
+            android:layout_weight="2"
+            android:text="Submit Report" />
     </LinearLayout>
-
-</ScrollView>
+</LinearLayout>

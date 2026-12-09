@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    style="@style/Findora.Card"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="12dp"
+    android:gravity="center_horizontal"
+    android:orientation="vertical">
+
+    <TextView
+        style="@style/Findora.Text.H2"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Pickup QR" />
+
+    <TextView
+        android:id="@+id/tvPickupStatus"
+        style="@style/Findora.Text.Badge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_badge_success"
+        android:textColor="@color/fd_status_success"
+        tools:text="Active" />
+
+    <FrameLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:background="@drawable/bg_qr_frame"
+        android:padding="16dp">
+
+        <ImageView
+            android:id="@+id/ivPickupQr"
+            android:layout_width="220dp"
+            android:layout_height="220dp"
+            android:contentDescription="Pickup QR code"
+            android:scaleType="fitCenter" />
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/tvPickupHint"
+        style="@style/Findora.Text.Body"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:gravity="center"
+        android:text="Show this QR code to the admin to collect your item." />
+
+    <TextView
+        android:id="@+id/tvPickupSession"
+        style="@style/Findora.Text.Caption"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:fontFamily="monospace"
+        android:gravity="center"
+        android:textIsSelectable="true"
+        tools:text="Session: a1B2c3D4" />
+</LinearLayout>
