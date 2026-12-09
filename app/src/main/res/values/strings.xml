@@ -1,3 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string-array name="update_preference_options">
+        <item>All Updates</item>
+        <item>Important Updates Only</item>
+        <item>Match Alerts Only</item>
+    </string-array>
+
     <string name="app_name">FINDORA</string>
+    <string name="select_update_preference">Select update preference</string>
+    <string name="select_item_condition">Select item condition</string>
 </resources>

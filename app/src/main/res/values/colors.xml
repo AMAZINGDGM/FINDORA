@@ -2,4 +2,51 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- Brand -->
+    <color name="fd_navy">#142039</color>
+    <color name="fd_navy_dark">#0C1426</color>
+    <color name="fd_navy_light">#24365C</color>
+    <color name="fd_gold">#C6A45A</color>
+    <color name="fd_gold_dark">#A8873F</color>
+    <color name="fd_gold_soft">#F6EFDD</color>
+
+    <!-- Backgrounds -->
+    <color name="fd_background">#F4F5F8</color>
+    <color name="fd_surface">#FFFFFF</color>
+    <color name="fd_surface_alt">#F8F9FB</color>
+
+    <!-- Text -->
+    <color name="fd_text_primary">#142039</color>
+    <color name="fd_text_secondary">#5B6275</color>
+    <color name="fd_text_hint">#9AA0AE</color>
+    <color name="fd_text_on_primary">#FFFFFF</color>
+    <color name="fd_text_on_accent">#142039</color>
+    <color name="fd_text_on_header_muted">#C9D1E6</color>
+
+    <!-- Borders -->
+    <color name="fd_border">#E1E4EB</color>
+    <color name="fd_border_strong">#C9CEDA</color>
+    <color name="fd_divider">#ECEEF3</color>
+
+    <!-- Lost / Found -->
+    <color name="fd_lost">#BE3737</color>
+    <color name="fd_lost_bg">#FBE9E9</color>
+    <color name="fd_found">#238755</color>
+    <color name="fd_found_bg">#E4F4EC</color>
+
+    <!-- Status -->
+    <color name="fd_status_pending">#8A5A00</color>
+    <color name="fd_status_pending_bg">#FFF1CF</color>
+    <color name="fd_status_success">#238755</color>
+    <color name="fd_status_success_bg">#E4F4EC</color>
+    <color name="fd_status_danger">#BE3737</color>
+    <color name="fd_status_danger_bg">#FBE9E9</color>
+    <color name="fd_status_neutral">#4A5568</color>
+    <color name="fd_status_neutral_bg">#E8EBF1</color>
+
+    <!-- States -->
+    <color name="fd_disabled">#8C93A5</color>
+    <color name="fd_ripple_light">#33FFFFFF</color>
+    <color name="fd_ripple_dark">#1A142039</color>
 </resources>

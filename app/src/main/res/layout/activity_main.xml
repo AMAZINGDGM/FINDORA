@@ -1,247 +1,364 @@
-
+<?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F4F5F8"
+    android:background="@color/fd_background"
     android:fillViewport="true"
-    android:clipToPadding="false">
+    android:fitsSystemWindows="true"
+    android:overScrollMode="ifContentScrolls">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:gravity="center_horizontal"
-        android:padding="24dp">
+        android:orientation="vertical">
 
-        <!-- BRANDING -->
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="FINDORA"
-            android:textSize="32sp"
-            android:textStyle="bold"
-            android:textColor="#142039"
-            android:layout_marginTop="45dp"/>
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Campus Lost &amp; Found Platform"
-            android:textSize="14sp"
-            android:textColor="#666666"
-            android:layout_marginTop="6dp"
-            android:layout_marginBottom="35dp"/>
-
-        <!-- LOGIN CONTAINER -->
-
+        <!-- Brand header -->
         <LinearLayout
-            android:id="@+id/loginContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:background="@drawable/bg_header_brand"
+            android:gravity="center_horizontal"
             android:orientation="vertical"
-            android:background="#FFFFFF"
-            android:padding="22dp">
+            android:paddingStart="20dp"
+            android:paddingTop="32dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="64dp">
+
+            <ImageView
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:background="@drawable/bg_logo_circle"
+                android:importantForAccessibility="no"
+                android:padding="16dp"
+                android:src="@drawable/ic_search"
+                android:tint="@color/fd_navy" />
 
             <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Welcome Back!"
-                android:textColor="#142039"
-                android:textSize="23sp"
-                android:textStyle="bold"/>
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Login to access your FINDORA account."
-                android:textColor="#666666"
-                android:textSize="13sp"
-                android:layout_marginTop="7dp"
-                android:layout_marginBottom="22dp"/>
-
-            <TextView
+                style="@style/Findora.Text.Display.OnDark"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Email Address"
-                android:textColor="#142039"
-                android:textStyle="bold"
-                android:textSize="14sp"/>
-
-            <EditText
-                android:id="@+id/loginEmail"
-                android:layout_width="match_parent"
-                android:layout_height="55dp"
-                android:hint="Enter your email"
-                android:inputType="textEmailAddress"
-                android:singleLine="true"
-                android:padding="12dp"/>
+                android:layout_marginTop="16dp"
+                android:text="FINDORA" />
 
             <TextView
+                style="@style/Findora.Text.Body"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Password"
-                android:textColor="#142039"
-                android:textStyle="bold"
-                android:textSize="14sp"
-                android:layout_marginTop="17dp"/>
-
-            <EditText
-                android:id="@+id/loginPassword"
-                android:layout_width="match_parent"
-                android:layout_height="55dp"
-                android:hint="Enter your password"
-                android:inputType="textPassword"
-                android:singleLine="true"
-                android:padding="12dp"/>
-
-            <Button
-                android:id="@+id/loginButton"
-                android:layout_width="match_parent"
-                android:layout_height="55dp"
-                android:text="Login"
-                android:textColor="#FFFFFF"
-                android:textStyle="bold"
-                android:textAllCaps="false"
-                android:backgroundTint="#142039"
-                android:layout_marginTop="25dp"/>
-
-            <Button
-                android:id="@+id/openRegisterButton"
-                android:layout_width="match_parent"
-                android:layout_height="50dp"
-                android:text="Create New Account"
-                android:textColor="#142039"
-                android:textAllCaps="false"
-                android:backgroundTint="#C6A45C"
-                android:layout_marginTop="10dp"/>
-
+                android:layout_marginTop="4dp"
+                android:text="Campus Lost &amp; Found Platform"
+                android:textColor="@color/fd_text_on_header_muted" />
         </LinearLayout>
 
-        <!-- REGISTER CONTAINER -->
-
-        <LinearLayout
-            android:id="@+id/registerContainer"
+        <!-- Form card (overlaps header, centered, max 480dp on tablets) -->
+        <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:background="#FFFFFF"
-            android:padding="22dp"
-            android:visibility="gone">
+            android:layout_marginTop="-40dp"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp">
 
-            <TextView
-                android:layout_width="match_parent"
+            <LinearLayout
+                style="@style/Findora.Card"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:text="Create Account"
-                android:textColor="#142039"
-                android:textSize="23sp"
-                android:textStyle="bold"/>
+                android:elevation="2dp"
+                android:orientation="vertical"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintWidth_max="@dimen/fd_content_max_width">
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Register to start using FINDORA."
-                android:textColor="#666666"
-                android:textSize="13sp"
-                android:layout_marginTop="7dp"
-                android:layout_marginBottom="22dp"/>
+                <!-- ============ LOGIN ============ -->
+                <LinearLayout
+                    android:id="@+id/loginContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Full Name"
-                android:textColor="#142039"
-                android:textStyle="bold"/>
+                    <TextView
+                        style="@style/Findora.Text.H1"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Welcome Back!" />
 
-            <EditText
-                android:id="@+id/registerFullName"
-                android:layout_width="match_parent"
-                android:layout_height="55dp"
-                android:hint="Enter your full name"
-                android:inputType="textCapWords"
-                android:singleLine="true"
-                android:padding="12dp"/>
+                    <TextView
+                        style="@style/Findora.Text.Body"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="Login to access your FINDORA account." />
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Email Address"
-                android:textColor="#142039"
-                android:textStyle="bold"
-                android:layout_marginTop="15dp"/>
+                    <TextView
+                        style="@style/Findora.Text.Label"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="24dp"
+                        android:layout_marginBottom="8dp"
+                        android:text="Email Address" />
 
-            <EditText
-                android:id="@+id/registerEmail"
-                android:layout_width="match_parent"
-                android:layout_height="55dp"
-                android:hint="Enter your email"
-                android:inputType="textEmailAddress"
-                android:singleLine="true"
-                android:padding="12dp"/>
+                    <EditText
+                        android:id="@+id/loginEmail"
+                        style="@style/Findora.Field"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:autofillHints="emailAddress"
+                        android:hint="Enter your email"
+                        android:imeOptions="actionNext"
+                        android:importantForAutofill="yes"
+                        android:inputType="textEmailAddress" />
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Password"
-                android:textColor="#142039"
-                android:textStyle="bold"
-                android:layout_marginTop="15dp"/>
+                    <TextView
+                        style="@style/Findora.Text.Label"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:layout_marginBottom="8dp"
+                        android:text="Password" />
 
-            <EditText
-                android:id="@+id/registerPassword"
-                android:layout_width="match_parent"
-                android:layout_height="55dp"
-                android:hint="Minimum 6 characters"
-                android:inputType="textPassword"
-                android:singleLine="true"
-                android:padding="12dp"/>
+                    <EditText
+                        android:id="@+id/loginPassword"
+                        style="@style/Findora.Field"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:autofillHints="password"
+                        android:hint="Enter your password"
+                        android:imeOptions="actionDone"
+                        android:importantForAutofill="yes"
+                        android:inputType="textPassword" />
 
-            <Button
-                android:id="@+id/registerButton"
-                android:layout_width="match_parent"
-                android:layout_height="55dp"
-                android:text="Create Account"
-                android:textColor="#FFFFFF"
-                android:textStyle="bold"
-                android:textAllCaps="false"
-                android:backgroundTint="#142039"
-                android:layout_marginTop="25dp"/>
+                    <Button
+                        android:id="@+id/loginButton"
+                        style="@style/Findora.Button.Primary"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="24dp"
+                        android:text="Login" />
 
-            <Button
-                android:id="@+id/showLoginButton"
-                android:layout_width="match_parent"
-                android:layout_height="50dp"
-                android:text="Already Have an Account? Login"
-                android:textColor="#142039"
-                android:textAllCaps="false"
-                android:backgroundTint="#C6A45C"
-                android:layout_marginTop="10dp"/>
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:layout_marginBottom="16dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
 
-        </LinearLayout>
+                        <View
+                            android:layout_width="0dp"
+                            android:layout_height="1dp"
+                            android:layout_weight="1"
+                            android:background="@color/fd_divider" />
 
-        <!-- AUTHENTICATION STATUS -->
+                        <TextView
+                            style="@style/Findora.Text.Caption"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_marginEnd="12dp"
+                            android:text="New to FINDORA?" />
 
+                        <View
+                            android:layout_width="0dp"
+                            android:layout_height="1dp"
+                            android:layout_weight="1"
+                            android:background="@color/fd_divider" />
+                    </LinearLayout>
+
+                    <Button
+                        android:id="@+id/openRegisterButton"
+                        style="@style/Findora.Button.Secondary"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Create New Account" />
+                </LinearLayout>
+
+                <!-- ============ REGISTER ============ -->
+                <LinearLayout
+                    android:id="@+id/registerContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        style="@style/Findora.Text.H1"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Create Account" />
+
+                    <TextView
+                        style="@style/Findora.Text.Body"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="Register to start using FINDORA." />
+
+                    <TextView
+                        style="@style/Findora.Text.Label"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="24dp"
+                        android:layout_marginBottom="8dp"
+                        android:text="Full Name" />
+
+                    <EditText
+                        android:id="@+id/registerFullName"
+                        style="@style/Findora.Field"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:autofillHints="name"
+                        android:hint="Enter your full name"
+                        android:imeOptions="actionNext"
+                        android:importantForAutofill="yes"
+                        android:inputType="textCapWords" />
+
+                    <TextView
+                        style="@style/Findora.Text.Label"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:layout_marginBottom="8dp"
+                        android:text="Email Address" />
+
+                    <EditText
+                        android:id="@+id/registerEmail"
+                        style="@style/Findora.Field"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:autofillHints="emailAddress"
+                        android:hint="Enter your email"
+                        android:imeOptions="actionNext"
+                        android:importantForAutofill="yes"
+                        android:inputType="textEmailAddress" />
+
+                    <TextView
+                        style="@style/Findora.Text.Label"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:layout_marginBottom="8dp"
+                        android:text="Password" />
+
+                    <EditText
+                        android:id="@+id/registerPassword"
+                        style="@style/Findora.Field"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:autofillHints="newPassword"
+                        android:hint="Minimum 6 characters"
+                        android:imeOptions="actionNext"
+                        android:importantForAutofill="yes"
+                        android:inputType="textPassword" />
+
+                    <TextView
+                        style="@style/Findora.Text.Label"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:layout_marginBottom="8dp"
+                        android:text="Update Preference" />
+
+                    <Spinner
+                        android:id="@+id/registerUpdateTypeSpinner"
+                        style="@style/Findora.Spinner"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:entries="@array/update_preference_options" />
+
+                    <TextView
+                        style="@style/Findora.Text.Label"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:text="Match Sensitivity" />
+
+                    <TextView
+                        style="@style/Findora.Text.Caption"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="Adjust how sensitive the item matching system should be." />
+
+                    <SeekBar
+                        android:id="@+id/registerMatchSensitivity"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:max="100"
+                        android:progress="50"
+                        android:progressDrawable="@drawable/seekbar_track"
+                        android:splitTrack="false"
+                        android:thumb="@drawable/seekbar_thumb" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:paddingStart="4dp"
+                        android:paddingEnd="4dp">
+
+                        <TextView
+                            style="@style/Findora.Text.Caption"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Low" />
+
+                        <TextView
+                            style="@style/Findora.Text.Caption"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="High" />
+                    </LinearLayout>
+
+                    <CheckBox
+                        android:id="@+id/registerTermsCheckbox"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:buttonTint="@color/fd_navy"
+                        android:minHeight="48dp"
+                        android:text="I agree to the Terms and Conditions."
+                        android:textColor="@color/fd_text_primary"
+                        android:textSize="13sp" />
+
+                    <Button
+                        android:id="@+id/registerButton"
+                        style="@style/Findora.Button.Primary"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="Create Account" />
+
+                    <Button
+                        android:id="@+id/showLoginButton"
+                        style="@style/Findora.Button.Secondary"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="Back to Login" />
+                </LinearLayout>
+            </LinearLayout>
+        </androidx.constraintlayout.widget.ConstraintLayout>
+
+        <!-- Status / feedback -->
         <TextView
             android:id="@+id/authStatus"
+            style="@style/Findora.Text.Label"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text=""
-            android:textColor="#C0392B"
-            android:textSize="13sp"
             android:gravity="center"
-            android:layout_marginTop="18dp"/>
-
-        <!-- FOOTER -->
+            android:paddingStart="24dp"
+            android:paddingTop="16dp"
+            android:paddingEnd="24dp" />
 
         <TextView
-            android:layout_width="wrap_content"
+            style="@style/Findora.Text.Caption"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="FINDORA © 2026"
-            android:textColor="#888888"
-            android:textSize="12sp"
-            android:layout_marginTop="35dp"
-            android:layout_marginBottom="20dp"/>
-
+            android:gravity="center"
+            android:paddingTop="16dp"
+            android:paddingBottom="24dp"
+            android:text="FINDORA © 2026" />
     </LinearLayout>
-
 </ScrollView>

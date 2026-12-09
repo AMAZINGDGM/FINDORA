@@ -4,9 +4,7 @@ package com.example.findora;
 import android.os.Bundle;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
-import android.widget.CheckBox;
 import android.widget.EditText;
-import android.widget.SeekBar;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -24,16 +22,12 @@ public class ReportActivity extends AppCompatActivity {
     public static final String EXTRA_REPORT_TYPE = "reportType";
 
     private EditText itemNameInput;
+    private EditText categoryInput;
     private EditText descriptionInput;
     private EditText locationInput;
     private EditText incidentDateInput;
 
-    private Spinner categorySpinner;
-
-    private SeekBar itemConditionSeekBar;
-    private TextView itemConditionValue;
-
-    private CheckBox confirmDetailsCheckBox;
+    private Spinner itemConditionSpinner;
 
     private Button submitReportButton;
     private Button cancelReportButton;
@@ -44,6 +38,15 @@ public class ReportActivity extends AppCompatActivity {
     private FirebaseFirestore firestore;
 
     private String reportType;
+
+    private final String[] conditionOptions = {
+            "Unknown",
+            "Poor",
+            "Fair",
+            "Good",
+            "Very Good",
+            "Excellent"
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -77,6 +80,7 @@ public class ReportActivity extends AppCompatActivity {
         }
 
         initializeViews();
+        setupConditionSpinner();
         setupScreen();
         setupClickListeners();
     }
@@ -90,57 +94,44 @@ public class ReportActivity extends AppCompatActivity {
         reportTitle = findViewById(R.id.reportTitle);
 
         itemNameInput = findViewById(R.id.itemNameInput);
+        categoryInput = findViewById(R.id.categoryInput);
         descriptionInput = findViewById(R.id.descriptionInput);
         locationInput = findViewById(R.id.locationInput);
         incidentDateInput = findViewById(R.id.incidentDateInput);
 
-        categorySpinner = findViewById(R.id.categorySpinner);
+        itemConditionSpinner = findViewById(
+                R.id.itemConditionSpinner
+        );
 
-        itemConditionSeekBar =
-                findViewById(R.id.itemConditionSeekBar);
+        submitReportButton = findViewById(
+                R.id.submitReportButton
+        );
 
-        itemConditionValue =
-                findViewById(R.id.itemConditionValue);
-
-        confirmDetailsCheckBox =
-                findViewById(R.id.confirmDetailsCheckBox);
-
-        submitReportButton =
-                findViewById(R.id.submitReportButton);
-
-        cancelReportButton =
-                findViewById(R.id.cancelReportButton);
-
-        setupCategorySpinner();
+        cancelReportButton = findViewById(
+                R.id.cancelReportButton
+        );
     }
 
     // =====================================
-    // CATEGORY SPINNER
+    // SETUP ITEM CONDITION SPINNER
     // =====================================
 
-    private void setupCategorySpinner() {
-
-        String[] categories = {
-                "Select category",
-                "Electronics",
-                "Accessories",
-                "Documents",
-                "Clothing",
-                "Personal Items",
-                "Others"
-        };
+    private void setupConditionSpinner() {
 
         ArrayAdapter<String> adapter = new ArrayAdapter<>(
                 this,
                 android.R.layout.simple_spinner_item,
-                categories
+                conditionOptions
         );
 
         adapter.setDropDownViewResource(
                 android.R.layout.simple_spinner_dropdown_item
         );
 
-        categorySpinner.setAdapter(adapter);
+        itemConditionSpinner.setAdapter(adapter);
+
+        // Default condition: Unknown (0)
+        itemConditionSpinner.setSelection(0);
     }
 
     // =====================================
@@ -160,7 +151,7 @@ public class ReportActivity extends AppCompatActivity {
     }
 
     // =====================================
-    // CLICK LISTENERS
+    // BUTTON LISTENERS
     // =====================================
 
     private void setupClickListeners() {
@@ -172,72 +163,6 @@ public class ReportActivity extends AppCompatActivity {
         cancelReportButton.setOnClickListener(
                 v -> finish()
         );
-
-        itemConditionSeekBar.setOnSeekBarChangeListener(
-                new SeekBar.OnSeekBarChangeListener() {
-
-                    @Override
-                    public void onProgressChanged(
-                            SeekBar seekBar,
-                            int progress,
-                            boolean fromUser
-                    ) {
-
-                        updateConditionText(progress);
-                    }
-
-                    @Override
-                    public void onStartTrackingTouch(SeekBar seekBar) {
-                    }
-
-                    @Override
-                    public void onStopTrackingTouch(SeekBar seekBar) {
-                    }
-                }
-        );
-
-        updateConditionText(
-                itemConditionSeekBar.getProgress()
-        );
-    }
-
-    // =====================================
-    // ITEM CONDITION
-    // =====================================
-
-    private void updateConditionText(int progress) {
-
-        int condition = progress + 1;
-
-        String label = getConditionLabel(condition);
-
-        itemConditionValue.setText(
-                label + " (" + condition + "/5)"
-        );
-    }
-
-    private String getConditionLabel(int condition) {
-
-        switch (condition) {
-
-            case 1:
-                return "Poor";
-
-            case 2:
-                return "Fair";
-
-            case 3:
-                return "Good";
-
-            case 4:
-                return "Very Good";
-
-            case 5:
-                return "Excellent";
-
-            default:
-                return "Good";
-        }
     }
 
     // =====================================
@@ -249,6 +174,9 @@ public class ReportActivity extends AppCompatActivity {
         String itemName = itemNameInput.getText()
                 .toString().trim();
 
+        String category = categoryInput.getText()
+                .toString().trim();
+
         String description = descriptionInput.getText()
                 .toString().trim();
 
@@ -258,66 +186,53 @@ public class ReportActivity extends AppCompatActivity {
         String incidentDate = incidentDateInput.getText()
                 .toString().trim();
 
-        // VALIDATE ITEM NAME
+        // Get selected item condition.
+        // Spinner positions correspond to values 0-5.
+
+        int itemCondition =
+                itemConditionSpinner.getSelectedItemPosition();
+
+        // Validate item name
 
         if (itemName.isEmpty()) {
 
-            itemNameInput.setError(
-                    "Item name is required"
-            );
-
+            itemNameInput.setError("Item name is required");
             itemNameInput.requestFocus();
             return;
         }
 
-        // VALIDATE CATEGORY
+        // Validate category
 
-        if (categorySpinner.getSelectedItemPosition() == 0) {
+        if (category.isEmpty()) {
 
-            Toast.makeText(
-                    this,
-                    "Please select an item category.",
-                    Toast.LENGTH_SHORT
-            ).show();
-
+            categoryInput.setError("Category is required");
+            categoryInput.requestFocus();
             return;
         }
 
-        String category = categorySpinner.getSelectedItem()
-                .toString();
-
-        // VALIDATE DESCRIPTION
+        // Validate description
 
         if (description.isEmpty()) {
 
-            descriptionInput.setError(
-                    "Description is required"
-            );
-
+            descriptionInput.setError("Description is required");
             descriptionInput.requestFocus();
             return;
         }
 
-        // VALIDATE LOCATION
+        // Validate location
 
         if (location.isEmpty()) {
 
-            locationInput.setError(
-                    "Location is required"
-            );
-
+            locationInput.setError("Location is required");
             locationInput.requestFocus();
             return;
         }
 
-        // VALIDATE DATE
+        // Validate date
 
         if (incidentDate.isEmpty()) {
 
-            incidentDateInput.setError(
-                    "Date is required"
-            );
-
+            incidentDateInput.setError("Date is required");
             incidentDateInput.requestFocus();
             return;
         }
@@ -332,25 +247,7 @@ public class ReportActivity extends AppCompatActivity {
             return;
         }
 
-        // VALIDATE CHECKBOX
-
-        if (!confirmDetailsCheckBox.isChecked()) {
-
-            Toast.makeText(
-                    this,
-                    "Please confirm the report information.",
-                    Toast.LENGTH_SHORT
-            ).show();
-
-            return;
-        }
-
-        // GET ITEM CONDITION
-
-        int itemCondition =
-                itemConditionSeekBar.getProgress() + 1;
-
-        // CHECK AUTHENTICATION
+        // Check authenticated user
 
         FirebaseUser user = FirebaseAuth.getInstance()
                 .getCurrentUser();
@@ -366,31 +263,30 @@ public class ReportActivity extends AppCompatActivity {
             return;
         }
 
-        // PREVENT MULTIPLE SUBMISSIONS
+        // Prevent multiple submissions
 
         setSubmitting(true);
 
-        // GET REPORTER PROFILE
+        // Retrieve reporter profile
 
         firestore.collection("users")
                 .document(user.getUid())
                 .get()
-
                 .addOnSuccessListener(document -> {
 
                     String reporterName = null;
 
                     if (document.exists()) {
 
-                        reporterName =
-                                document.getString("fullName");
+                        reporterName = document.getString(
+                                "fullName"
+                        );
                     }
 
                     if (reporterName == null
                             || reporterName.trim().isEmpty()) {
 
-                        reporterName =
-                                getFallbackReporterName(user);
+                        reporterName = getFallbackReporterName(user);
                     }
 
                     saveReport(
@@ -399,11 +295,10 @@ public class ReportActivity extends AppCompatActivity {
                             description,
                             location,
                             incidentDate,
-                            reporterName,
-                            itemCondition
+                            itemCondition,
+                            reporterName
                     );
                 })
-
                 .addOnFailureListener(exception -> {
 
                     String reporterName =
@@ -415,8 +310,8 @@ public class ReportActivity extends AppCompatActivity {
                             description,
                             location,
                             incidentDate,
-                            reporterName,
-                            itemCondition
+                            itemCondition,
+                            reporterName
                     );
                 });
     }
@@ -433,7 +328,8 @@ public class ReportActivity extends AppCompatActivity {
             return user.getDisplayName().trim();
         }
 
-        if (user.getEmail() != null) {
+        if (user.getEmail() != null
+                && !user.getEmail().trim().isEmpty()) {
 
             return user.getEmail();
         }
@@ -451,8 +347,8 @@ public class ReportActivity extends AppCompatActivity {
             String description,
             String location,
             String incidentDate,
-            String reporterName,
-            int itemCondition
+            int itemCondition,
+            String reporterName
     ) {
 
         reportManager.submitReport(
@@ -464,7 +360,6 @@ public class ReportActivity extends AppCompatActivity {
                 incidentDate,
                 reporterName,
                 itemCondition,
-
                 new ReportManager.ReportCallback() {
 
                     @Override

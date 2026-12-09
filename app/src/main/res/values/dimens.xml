@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="fd_space_xs">4dp</dimen>
+    <dimen name="fd_space_sm">8dp</dimen>
+    <dimen name="fd_space_md">12dp</dimen>
+    <dimen name="fd_space_lg">16dp</dimen>
+    <dimen name="fd_space_xl">20dp</dimen>
+    <dimen name="fd_space_xxl">24dp</dimen>
+    <dimen name="fd_space_xxxl">32dp</dimen>
+
+    <dimen name="fd_radius_sm">8dp</dimen>
+    <dimen name="fd_radius_md">12dp</dimen>
+    <dimen name="fd_radius_lg">16dp</dimen>
+    <dimen name="fd_radius_xl">28dp</dimen>
+
+    <dimen name="fd_field_height">52dp</dimen>
+    <dimen name="fd_button_compact_height">44dp</dimen>
+    <dimen name="fd_content_max_width">480dp</dimen>
+</resources>
