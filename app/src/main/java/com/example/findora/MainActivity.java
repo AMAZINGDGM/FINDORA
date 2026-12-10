@@ -10,6 +10,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.AdapterView;
@@ -26,6 +27,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.view.ViewCompat;
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -460,7 +462,7 @@ public class MainActivity extends AppCompatActivity {
                 dp(20),
                 dp(24),
                 dp(20),
-                dp(24)
+                dp(96)
         );
 
         scrollView.addView(dashboardContent);
@@ -3711,6 +3713,15 @@ public class MainActivity extends AppCompatActivity {
 
         nav.setElevation(dp(8));
 
+        nav.setPadding(0, dp(10), 0, dp(16));
+
+        ViewCompat.setOnApplyWindowInsetsListener(nav, (v, insets) -> {
+            int bottomInset = insets.getSystemWindowInsetBottom();
+            int targetBottomPadding = Math.max(dp(16), bottomInset + dp(8));
+            v.setPadding(0, dp(10), 0, targetBottomPadding);
+            return insets;
+        });
+
         if (isAdmin()) {
 
             addNavItem(nav, "Home", "home");
@@ -3749,7 +3760,7 @@ public class MainActivity extends AppCompatActivity {
 
         item.setText(label);
 
-        item.setTextSize(10);
+        item.setTextSize(11);
 
         item.setGravity(Gravity.CENTER);
 
@@ -3762,17 +3773,23 @@ public class MainActivity extends AppCompatActivity {
         );
 
         item.setPadding(
-                dp(2),
-                dp(17),
-                dp(2),
-                dp(17)
+                dp(4),
+                dp(12),
+                dp(4),
+                dp(12)
         );
+
+        item.setMinHeight(dp(48));
+
+        TypedValue outValue = new TypedValue();
+        getTheme().resolveAttribute(android.R.attr.selectableItemBackground, outValue, true);
+        item.setBackgroundResource(outValue.resourceId);
 
         nav.addView(
                 item,
                 new LinearLayout.LayoutParams(
                         0,
-                        -2,
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
                         1
                 )
         );

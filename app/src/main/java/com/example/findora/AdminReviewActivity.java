@@ -13,6 +13,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.view.ViewCompat;
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -87,8 +88,15 @@ public class AdminReviewActivity extends AppCompatActivity {
                 dp(20),
                 dp(24),
                 dp(20),
-                dp(12)
+                dp(24)
         );
+
+        ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
+            int bottomInset = insets.getSystemWindowInsetBottom();
+            int targetBottomPadding = Math.max(dp(24), bottomInset + dp(12));
+            v.setPadding(dp(20), dp(24), dp(20), targetBottomPadding);
+            return insets;
+        });
 
         // TITLE
 

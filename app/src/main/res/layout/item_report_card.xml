@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     style="@style/Findora.Card"
     android:layout_width="match_parent"
@@ -84,7 +85,7 @@
             android:layout_height="16dp"
             android:importantForAccessibility="no"
             android:src="@drawable/ic_pin"
-            android:tint="@color/fd_text_secondary" />
+            app:tint="@color/fd_text_secondary" />
 
         <TextView
             android:id="@+id/tvReportLocation"
@@ -110,7 +111,7 @@
             android:layout_height="16dp"
             android:importantForAccessibility="no"
             android:src="@drawable/ic_calendar"
-            android:tint="@color/fd_text_secondary" />
+            app:tint="@color/fd_text_secondary" />
 
         <TextView
             android:id="@+id/tvReportDate"

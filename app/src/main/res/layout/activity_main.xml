@@ -32,7 +32,7 @@
                 android:importantForAccessibility="no"
                 android:padding="16dp"
                 android:src="@drawable/ic_search"
-                android:tint="@color/fd_navy" />
+                app:tint="@color/fd_navy" />
 
             <TextView
                 style="@style/Findora.Text.Display.OnDark"
