@@ -8,8 +8,12 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
@@ -38,8 +42,13 @@ import com.google.zxing.integration.android.IntentResult;
 import com.google.zxing.common.BitMatrix;
 import com.google.zxing.qrcode.QRCodeWriter;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -631,21 +640,81 @@ public class MainActivity extends AppCompatActivity {
     }
 
     // =========================================================
-    // BROWSE ITEMS
+    // BROWSE ITEMS (WITH SEARCH & CATEGORY/TYPE FILTER)
     // =========================================================
+
+    private final List<DocumentSnapshot> cachedPublishedReports = new ArrayList<>();
 
     private void showBrowsePage() {
 
         addText("Browse Items", 25, NAVY, true);
 
         addText(
-                "Explore published lost and found items reported on campus.",
+                "Explore, search, and filter published lost and found items on campus.",
                 14,
                 GRAY,
                 false
         );
 
-        addSpace(15);
+        addSpace(14);
+
+        // Kotak Search
+        EditText searchInput = new EditText(this);
+        searchInput.setHint("Search by item name, keyword, or location...");
+        searchInput.setTextSize(14);
+        searchInput.setTextColor(NAVY);
+        searchInput.setHintTextColor(GRAY);
+        searchInput.setSingleLine(true);
+        searchInput.setPadding(dp(14), dp(12), dp(14), dp(12));
+        searchInput.setBackground(roundBackground(Color.WHITE, 12));
+        LinearLayout.LayoutParams searchParams =
+                new LinearLayout.LayoutParams(-1, -2);
+        searchParams.bottomMargin = dp(10);
+        dashboardContent.addView(searchInput, searchParams);
+
+        // Baris Filter: Tipe (LOST/FOUND) + Kategori
+        LinearLayout filterRow = new LinearLayout(this);
+        filterRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams filterRowParams =
+                new LinearLayout.LayoutParams(-1, -2);
+        filterRowParams.bottomMargin = dp(12);
+
+        Spinner typeFilterSpinner = new Spinner(this);
+        typeFilterSpinner.setBackground(roundBackground(Color.WHITE, 12));
+        typeFilterSpinner.setPadding(dp(8), dp(6), dp(8), dp(6));
+        String[] typeOptions = {"All Types", "LOST", "FOUND"};
+        ArrayAdapter<String> typeAdapter = new ArrayAdapter<>(
+                this,
+                android.R.layout.simple_spinner_item,
+                typeOptions
+        );
+        typeAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        typeFilterSpinner.setAdapter(typeAdapter);
+
+        Spinner categoryFilterSpinner = new Spinner(this);
+        categoryFilterSpinner.setBackground(roundBackground(Color.WHITE, 12));
+        categoryFilterSpinner.setPadding(dp(8), dp(6), dp(8), dp(6));
+        List<String> categoryOptions = new ArrayList<>();
+        categoryOptions.add("All Categories");
+        ArrayAdapter<String> categoryAdapter = new ArrayAdapter<>(
+                this,
+                android.R.layout.simple_spinner_item,
+                categoryOptions
+        );
+        categoryAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        categoryFilterSpinner.setAdapter(categoryAdapter);
+
+        LinearLayout.LayoutParams leftFilterParams =
+                new LinearLayout.LayoutParams(0, dp(46), 1);
+        leftFilterParams.rightMargin = dp(6);
+
+        LinearLayout.LayoutParams rightFilterParams =
+                new LinearLayout.LayoutParams(0, dp(46), 1);
+        rightFilterParams.leftMargin = dp(6);
+
+        filterRow.addView(typeFilterSpinner, leftFilterParams);
+        filterRow.addView(categoryFilterSpinner, rightFilterParams);
+        dashboardContent.addView(filterRow, filterRowParams);
 
         TextView statusText = addText(
                 "Loading items...",
@@ -666,59 +735,98 @@ public class MainActivity extends AppCompatActivity {
 
         dashboardContent.addView(itemList);
 
-        refreshButton.setOnClickListener(
-                v -> loadPublishedItems(itemList, statusText)
+        Runnable applyFilters = () -> filterAndRenderBrowseList(
+                itemList,
+                statusText,
+                searchInput.getText().toString(),
+                typeFilterSpinner.getSelectedItem() != null
+                        ? typeFilterSpinner.getSelectedItem().toString()
+                        : "All Types",
+                categoryFilterSpinner.getSelectedItem() != null
+                        ? categoryFilterSpinner.getSelectedItem().toString()
+                        : "All Categories"
         );
 
-        loadPublishedItems(itemList, statusText);
+        searchInput.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                applyFilters.run();
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {}
+        });
+
+        AdapterView.OnItemSelectedListener spinnerListener =
+                new AdapterView.OnItemSelectedListener() {
+                    @Override
+                    public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                        applyFilters.run();
+                    }
+
+                    @Override
+                    public void onNothingSelected(AdapterView<?> parent) {}
+                };
+
+        typeFilterSpinner.setOnItemSelectedListener(spinnerListener);
+        categoryFilterSpinner.setOnItemSelectedListener(spinnerListener);
+
+        refreshButton.setOnClickListener(
+                v -> loadPublishedItems(
+                        itemList,
+                        statusText,
+                        categoryOptions,
+                        categoryAdapter,
+                        applyFilters
+                )
+        );
+
+        loadPublishedItems(
+                itemList,
+                statusText,
+                categoryOptions,
+                categoryAdapter,
+                applyFilters
+        );
     }
 
     private void loadPublishedItems(
             LinearLayout itemList,
-            TextView statusText
+            TextView statusText,
+            List<String> categoryOptions,
+            ArrayAdapter<String> categoryAdapter,
+            Runnable onLoadedFilter
     ) {
 
         itemList.removeAllViews();
-
         statusText.setText("Loading published items...");
 
         firestore.collection("reports")
                 .whereEqualTo("status", "PUBLISHED")
                 .get()
-
                 .addOnSuccessListener(snapshot -> {
 
-                    itemList.removeAllViews();
+                    cachedPublishedReports.clear();
+                    cachedPublishedReports.addAll(snapshot.getDocuments());
 
-                    if (snapshot.isEmpty()) {
-
-                        statusText.setText("No Published Items Yet");
-
-                        addTextTo(
-                                itemList,
-                                "Items will appear here after an administrator reviews and publishes a report.",
-                                14,
-                                GRAY,
-                                false
-                        );
-
-                        return;
+                    Set<String> uniqueCategories = new LinkedHashSet<>();
+                    uniqueCategories.add("All Categories");
+                    for (DocumentSnapshot doc : cachedPublishedReports) {
+                        String cat = getRawString(doc, "category");
+                        if (!cat.isEmpty()) {
+                            uniqueCategories.add(cat);
+                        }
                     }
 
-                    statusText.setText(
-                            snapshot.size() + " published item(s)"
-                    );
+                    categoryOptions.clear();
+                    categoryOptions.addAll(uniqueCategories);
+                    categoryAdapter.notifyDataSetChanged();
 
-                    for (DocumentSnapshot document : snapshot.getDocuments()) {
-
-                        addReportCard(
-                                itemList,
-                                document,
-                                false
-                        );
-                    }
+                    onLoadedFilter.run();
                 })
-
                 .addOnFailureListener(exception -> {
 
                     statusText.setText("Failed to load items.");
@@ -731,6 +839,71 @@ public class MainActivity extends AppCompatActivity {
                             false
                     );
                 });
+    }
+
+    private void filterAndRenderBrowseList(
+            LinearLayout itemList,
+            TextView statusText,
+            String rawQuery,
+            String selectedType,
+            String selectedCategory
+    ) {
+
+        itemList.removeAllViews();
+
+        if (cachedPublishedReports.isEmpty()) {
+            statusText.setText("No Published Items Yet");
+            addTextTo(
+                    itemList,
+                    "Items will appear here after an administrator reviews and publishes a report.",
+                    14,
+                    GRAY,
+                    false
+            );
+            return;
+        }
+
+        String query = rawQuery == null ? "" : rawQuery.trim().toLowerCase(Locale.ROOT);
+        int matchCount = 0;
+
+        for (DocumentSnapshot document : cachedPublishedReports) {
+
+            String type = getRawString(document, "reportType");
+            String category = getRawString(document, "category");
+            String itemName = getRawString(document, "itemName").toLowerCase(Locale.ROOT);
+            String description = getRawString(document, "description").toLowerCase(Locale.ROOT);
+            String location = getRawString(document, "location").toLowerCase(Locale.ROOT);
+
+            boolean matchesType = "All Types".equalsIgnoreCase(selectedType)
+                    || type.equalsIgnoreCase(selectedType);
+
+            boolean matchesCategory = "All Categories".equalsIgnoreCase(selectedCategory)
+                    || category.equalsIgnoreCase(selectedCategory);
+
+            boolean matchesQuery = query.isEmpty()
+                    || itemName.contains(query)
+                    || description.contains(query)
+                    || location.contains(query)
+                    || category.toLowerCase(Locale.ROOT).contains(query);
+
+            if (matchesType && matchesCategory && matchesQuery) {
+                matchCount++;
+                addReportCard(itemList, document, false);
+            }
+        }
+
+        if (matchCount == 0) {
+            statusText.setText("No matching items found.");
+            addTextTo(
+                    itemList,
+                    "Try clearing your search keyword or switching the category/type filter.",
+                    14,
+                    GRAY,
+                    false
+            );
+        } else {
+            statusText.setText(matchCount + " published item(s) found");
+        }
     }
 
     // =========================================================
@@ -3002,7 +3175,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     // =========================================================
-    // REPORT CARD
+    // REPORT CARD + ITEM DETAILS + SMART MATCHING
     // =========================================================
 
     private void addReportCard(
@@ -3034,18 +3207,10 @@ public class MainActivity extends AppCompatActivity {
                 getField(document, "category")
         );
 
-        // NEW: ITEM CONDITION
-
         addDetailLine(
                 card,
                 "Item Condition",
                 getItemConditionDisplay(document)
-        );
-
-        addDetailLine(
-                card,
-                "Description",
-                getField(document, "description")
         );
 
         addDetailLine(
@@ -3071,6 +3236,32 @@ public class MainActivity extends AppCompatActivity {
             );
         }
 
+        // Baris tombol Item Details + Find Matches
+        LinearLayout actionRow = new LinearLayout(this);
+        actionRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams rowParams =
+                new LinearLayout.LayoutParams(-1, -2);
+        rowParams.topMargin = dp(14);
+
+        Button detailsButton = createButton("Item Details", NAVY);
+        LinearLayout.LayoutParams detailsParams =
+                new LinearLayout.LayoutParams(0, dp(44), 1);
+        detailsParams.rightMargin = dp(6);
+
+        Button matchButton = createButton("Find Matches", GOLD);
+        matchButton.setTextColor(NAVY);
+        LinearLayout.LayoutParams matchParams =
+                new LinearLayout.LayoutParams(0, dp(44), 1);
+        matchParams.leftMargin = dp(6);
+
+        actionRow.addView(detailsButton, detailsParams);
+        actionRow.addView(matchButton, matchParams);
+        card.addView(actionRow, rowParams);
+
+        detailsButton.setOnClickListener(v -> showItemDetailsDialog(document));
+        matchButton.setOnClickListener(v -> findAndShowSmartMatches(document));
+
+        // Tombol Claim untuk barang FOUND yang sudah PUBLISHED
         if (!showStatus
                 && !isAdmin()
                 && "FOUND".equalsIgnoreCase(
@@ -3083,15 +3274,13 @@ public class MainActivity extends AppCompatActivity {
 
                 Button claimButton = createButton(
                         "Claim This Item",
-                        GOLD
+                        GREEN
                 );
 
-                claimButton.setTextColor(NAVY);
-
                 LinearLayout.LayoutParams claimParams =
-                        new LinearLayout.LayoutParams(-1, dp(48));
+                        new LinearLayout.LayoutParams(-1, dp(46));
 
-                claimParams.topMargin = dp(14);
+                claimParams.topMargin = dp(10);
 
                 card.addView(claimButton, claimParams);
 
@@ -3115,6 +3304,199 @@ public class MainActivity extends AppCompatActivity {
         params.bottomMargin = dp(15);
 
         container.addView(card, params);
+    }
+
+    private void showItemDetailsDialog(DocumentSnapshot document) {
+
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(20), dp(16), dp(20), dp(12));
+
+        addTextTo(content, getField(document, "itemName"), 20, NAVY, true);
+        addDetailLine(content, "Report Type", getField(document, "reportType"));
+        addDetailLine(content, "Category", getField(document, "category"));
+        addDetailLine(content, "Condition", getItemConditionDisplay(document));
+        addDetailLine(content, "Campus Location", getField(document, "location"));
+        addDetailLine(content, "Incident Date", getField(document, "incidentDate"));
+        addDetailLine(content, "Description", getField(document, "description"));
+        addDetailLine(content, "Reported By", getField(document, "reporterName"));
+        addDetailLine(content, "Status", formatStatus(getField(document, "status")));
+
+        if ("FOUND".equalsIgnoreCase(getField(document, "reportType"))) {
+            addDetailLine(
+                    content,
+                    "Collection Point",
+                    "Security Post Collection Box (Verification Required)"
+            );
+        }
+
+        scroll.addView(content);
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(this)
+                .setTitle("Item Details")
+                .setView(scroll)
+                .setNeutralButton("Find Matches", (dialog, which) ->
+                        findAndShowSmartMatches(document))
+                .setNegativeButton("Close", (dialog, which) -> dialog.dismiss());
+
+        String reportType = getField(document, "reportType");
+        String reportStatus = getField(document, "status");
+        String ownerUid = getReportOwnerUid(document);
+
+        if (!isAdmin()
+                && "FOUND".equalsIgnoreCase(reportType)
+                && "PUBLISHED".equalsIgnoreCase(reportStatus)
+                && !ownerUid.equals(currentUid)) {
+            builder.setPositiveButton("Claim Item", (dialog, which) ->
+                    confirmAndSubmitClaim(document));
+        }
+
+        builder.show();
+    }
+
+    private void findAndShowSmartMatches(DocumentSnapshot targetReport) {
+
+        Toast.makeText(
+                this,
+                "Scanning published reports for smart matches...",
+                Toast.LENGTH_SHORT
+        ).show();
+
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        if (user == null) {
+            runSmartMatchingQuery(targetReport, 40);
+            return;
+        }
+
+        firestore.collection("users")
+                .document(user.getUid())
+                .get()
+                .addOnSuccessListener(userDoc -> {
+                    int sensitivity = 40;
+                    if (userDoc.exists()) {
+                        Long savedSens = userDoc.getLong("matchAlertSensitivity");
+                        if (savedSens != null) {
+                            sensitivity = savedSens.intValue();
+                        }
+                    }
+                    runSmartMatchingQuery(targetReport, sensitivity);
+                })
+                .addOnFailureListener(e -> runSmartMatchingQuery(targetReport, 40));
+    }
+
+    private void runSmartMatchingQuery(
+            DocumentSnapshot targetReport,
+            int sensitivityThreshold
+    ) {
+
+        firestore.collection("reports")
+                .whereEqualTo("status", "PUBLISHED")
+                .get()
+                .addOnSuccessListener(snapshot -> {
+
+                    List<ItemMatcher.MatchResult> matches = ItemMatcher.findMatches(
+                            targetReport,
+                            snapshot.getDocuments(),
+                            sensitivityThreshold
+                    );
+
+                    showSmartMatchesDialog(targetReport, matches, sensitivityThreshold);
+                })
+                .addOnFailureListener(exception -> Toast.makeText(
+                        this,
+                        "Unable to run smart matching: " + exception.getLocalizedMessage(),
+                        Toast.LENGTH_LONG
+                ).show());
+    }
+
+    private void showSmartMatchesDialog(
+            DocumentSnapshot targetReport,
+            List<ItemMatcher.MatchResult> matches,
+            int thresholdUsed
+    ) {
+
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(dp(18), dp(14), dp(18), dp(10));
+
+        addTextTo(
+                container,
+                "Target: " + getField(targetReport, "itemName")
+                        + " (" + getField(targetReport, "reportType") + ")",
+                15,
+                NAVY,
+                true
+        );
+
+        addTextTo(
+                container,
+                "Sensitivity Threshold: " + thresholdUsed + "%",
+                12,
+                GRAY,
+                false
+        );
+
+        addSpaceTo(container, 12);
+
+        if (matches.isEmpty()) {
+            addTextTo(
+                    container,
+                    "No matching items met your " + thresholdUsed
+                            + "% similarity threshold yet. Check back later as new reports are published.",
+                    14,
+                    GRAY,
+                    false
+            );
+        } else {
+            for (ItemMatcher.MatchResult match : matches) {
+                LinearLayout matchCard = createCard();
+
+                addTextTo(
+                        matchCard,
+                        getField(match.report, "itemName") + "  [" + match.scorePercent + "% Match]",
+                        16,
+                        GREEN,
+                        true
+                );
+
+                addDetailLine(matchCard, "Type", getField(match.report, "reportType"));
+                addDetailLine(matchCard, "Category", getField(match.report, "category"));
+                addDetailLine(matchCard, "Location", getField(match.report, "location"));
+                addDetailLine(matchCard, "Date", getField(match.report, "incidentDate"));
+
+                if (!match.matchedReasons.isEmpty()) {
+                    StringBuilder reasonText = new StringBuilder();
+                    for (int i = 0; i < match.matchedReasons.size(); i++) {
+                        if (i > 0) reasonText.append(", ");
+                        reasonText.append(match.matchedReasons.get(i));
+                    }
+                    addDetailLine(matchCard, "Match Factors", reasonText.toString());
+                }
+
+                Button viewMatchBtn = createButton("Inspect & Claim", NAVY);
+                LinearLayout.LayoutParams btnParams =
+                        new LinearLayout.LayoutParams(-1, dp(42));
+                btnParams.topMargin = dp(10);
+                matchCard.addView(viewMatchBtn, btnParams);
+
+                viewMatchBtn.setOnClickListener(v -> showItemDetailsDialog(match.report));
+
+                LinearLayout.LayoutParams cardParams =
+                        new LinearLayout.LayoutParams(-1, -2);
+                cardParams.bottomMargin = dp(12);
+                container.addView(matchCard, cardParams);
+            }
+        }
+
+        scroll.addView(container);
+
+        new AlertDialog.Builder(this)
+                .setTitle("Smart Matching Results (" + matches.size() + ")")
+                .setView(scroll)
+                .setPositiveButton("Close", (dialog, which) -> dialog.dismiss())
+                .show();
     }
 
     // =========================================================
