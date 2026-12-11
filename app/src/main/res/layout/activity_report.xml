@@ -203,12 +203,14 @@
                         style="@style/Findora.Field"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:clickable="true"
                         android:drawableStart="@drawable/ic_calendar"
                         android:drawablePadding="12dp"
                         android:drawableTint="@color/fd_text_secondary"
+                        android:focusable="false"
                         android:hint="YYYY-MM-DD"
                         android:imeOptions="actionDone"
-                        android:inputType="date" />
+                        android:inputType="text" />
 
                     <TextView
                         style="@style/Findora.Text.Caption"

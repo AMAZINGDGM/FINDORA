@@ -1,6 +1,7 @@
 
 package com.example.findora;
 
+import android.app.DatePickerDialog;
 import android.os.Bundle;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
@@ -15,6 +16,7 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FirebaseFirestore;
 
+import java.util.Calendar;
 import java.util.Locale;
 
 public class ReportActivity extends AppCompatActivity {
@@ -156,6 +158,10 @@ public class ReportActivity extends AppCompatActivity {
 
     private void setupClickListeners() {
 
+        incidentDateInput.setOnClickListener(
+                v -> showDatePickerDialog()
+        );
+
         submitReportButton.setOnClickListener(
                 v -> submitReport()
         );
@@ -163,6 +169,51 @@ public class ReportActivity extends AppCompatActivity {
         cancelReportButton.setOnClickListener(
                 v -> finish()
         );
+    }
+
+    // =====================================
+    // DATE PICKER DIALOG
+    // =====================================
+
+    private void showDatePickerDialog() {
+
+        Calendar calendar = Calendar.getInstance();
+
+        String currentDate = incidentDateInput.getText().toString().trim();
+        if (currentDate.matches("\\d{4}-\\d{2}-\\d{2}")) {
+            try {
+                String[] parts = currentDate.split("-");
+                int year = Integer.parseInt(parts[0]);
+                int month = Integer.parseInt(parts[1]) - 1;
+                int day = Integer.parseInt(parts[2]);
+                calendar.set(year, month, day);
+            } catch (Exception ignored) {
+            }
+        }
+
+        int year = calendar.get(Calendar.YEAR);
+        int month = calendar.get(Calendar.MONTH);
+        int day = calendar.get(Calendar.DAY_OF_MONTH);
+
+        DatePickerDialog datePickerDialog = new DatePickerDialog(
+                this,
+                (view, selectedYear, selectedMonth, selectedDay) -> {
+                    String formattedDate = String.format(
+                            Locale.US,
+                            "%04d-%02d-%02d",
+                            selectedYear,
+                            selectedMonth + 1,
+                            selectedDay
+                    );
+                    incidentDateInput.setText(formattedDate);
+                    incidentDateInput.setError(null);
+                },
+                year,
+                month,
+                day
+        );
+
+        datePickerDialog.show();
     }
 
     // =====================================
